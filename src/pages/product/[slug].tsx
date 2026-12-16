@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
 import { BadgePercent, ChevronDown, ChevronRight, Lock, MapPin, PackageCheck, RotateCcw, ShieldCheck, Trophy, Truck } from 'lucide-react';
+import OptionsModal, { getOptionGroups } from '@/components/comman/ProductCard/OptionsModal';
 import YouMayAlsoLike from '@/components/comman/ProductCard/Like';
 import { useDelivery } from '@/components/hooks/useDelivery';
 import { useCart } from '@/components/hooks/useHeaderState';
@@ -144,7 +145,9 @@ function ProductView({ product }: { product: DetailProduct }) {
   const router = useRouter();
   const delivery = useDelivery();
   const catalog = useHomeCatalog();
-  const quantity = useCart().find(line => line.product.slug === slug)?.qty ?? 0;
+  const quantity = useCart().reduce((sum, line) => line.product.slug === slug ? sum + line.qty : sum, 0);
+  const [added, setAdded] = useState(false);
+  const [popup, setPopup] = useState<'cart' | 'buy' | null>(null);
   const colors = list(product.colors);
   const [color, setColor] = useState(0);
   const [hoverColor, setHoverColor] = useState<number | null>(null);
@@ -171,14 +174,24 @@ function ProductView({ product }: { product: DetailProduct }) {
     : specificationKeys.flatMap(([key, label]) =>
         product[key] ? [{ label, value: String(product[key]) }] : []);
 
-  const addToCart = () => {
+  const addToCart = (options = '') => {
     const remote = !!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.some(item => item.slug === slug);
-    changeCart(slug, amount, remote ? catalog.products.find(item => item.slug === slug) : undefined);
+    changeCart(slug, amount, remote ? catalog.products.find(item => item.slug === slug) : undefined, options);
+    setAdded(true);
   };
+  const hasOptions = getOptionGroups(product).length > 0;
   const buyNow = () => {
-    if (!quantity) addToCart();
+    if (!added && hasOptions) return setPopup('buy');
+    if (!added) addToCart();
     router.push('/cart');
   };
+  const confirmOptions = (options: string) => {
+    addToCart(options);
+    if (popup === 'buy') router.push('/cart');
+    setPopup(null);
+  };
+  // start the popup with what is already picked on the page
+  const picked = { ...selected, ...(colors[color] ? { Colour: colors[color].name } : {}) };
 
   return (
     <div className="product-detail-page">
@@ -285,16 +298,16 @@ function ProductView({ product }: { product: DetailProduct }) {
                   {[1, 2, 3, 4, 5].map(number => <option key={number} value={number}>{number}</option>)}
                 </select>
               </label>
-              {quantity > 0 ? (
+              {added ? (
                 <Link href="/cart" className="product-detail-pill-button product-detail-cart-pill">View Cart</Link>
               ) : (
                 <button type="button" className="product-detail-pill-button product-detail-cart-pill"
-                  disabled={!canAdd(product, 0, amount)} onClick={addToCart}>
+                  disabled={!canAdd(product, quantity, amount)} onClick={() => hasOptions ? setPopup('cart') : addToCart()}>
                   Add to Cart
                 </button>
               )}
               <button type="button" className="product-detail-pill-button product-detail-buy-pill"
-                disabled={!quantity && !canAdd(product, 0)} onClick={buyNow}>
+                disabled={!added && !canAdd(product, quantity, amount)} onClick={buyNow}>
                 Buy Now
               </button>
               <dl className="product-detail-seller-list">
@@ -362,6 +375,11 @@ function ProductView({ product }: { product: DetailProduct }) {
               </div>
             </div>
           </section>
+        )}
+
+        {popup && (
+          <OptionsModal title={title} image={imageUrl} colors={colors} variants={list(product.variants)}
+            initial={picked} onHide={() => setPopup(null)} onConfirm={confirmOptions} />
         )}
 
         <YouMayAlsoLike currentProduct={product} allProducts={allProducts} />
