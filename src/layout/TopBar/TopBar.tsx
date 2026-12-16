@@ -1,122 +1,165 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Row, Col } from "react-bootstrap";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  FiMapPin,
-  FiSearch,
-  FiShoppingBag,
-  FiHeart,
-  FiShoppingCart,
-  FiUser,
-  FiChevronDown,
-  FiMenu,
-} from "react-icons/fi";
+import ProductSearch from "./ProductSearch";
+import { FiChevronDown, FiMenu } from "react-icons/fi";
 import MobileMenu from "./MobileMenu";
+import { useDelivery } from "@/components/hooks/useDelivery";
+import PincodeSelector from "./PincodeSelector";
+import { HeaderIcon } from "@/lib/headerIcons";
+import { useCartCount, useUser } from "@/components/hooks/useHeaderState";
+import { defaultHeaderConfig } from "@/data/HeaderData";
+import type { HeaderConfig } from "@/types/header";
 
-const categories = ["All Categories", "Electronics", "Fashion", "Groceries", "Home Essentials"];
+// The original bag action points to the seller page. Keep custom bag links intact.
+const sellerHref = defaultHeaderConfig.actions.find(action => action.icon === "bag")?.href;
+const LABEL_CLASS = { lg: "d-none d-lg-inline", xl: "d-none d-xl-inline" };
 
-const TopHeader = () => {
+const TopHeader = ({ config }: { config: HeaderConfig }) => {
+  const delivery = useDelivery();
+  const orders = config.drawer.sections.find(section => section.layout === "tiles")
+    ?.items.find(item => item.icon === "truck");
+  const seller = orders && config.actions.find(action => action.icon === "bag" && action.href === sellerHref);
+  const cartCount = useCartCount();
+  const userName = useUser();
   const [showCategory, setShowCategory] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("All Categories");
+  const [categoryValue, setCategoryValue] = useState("");
+  const searchCategories = [
+    { label: "All Categories", value: "" },
+    ...config.categories.map((c) => ({ label: c.label, value: c.label.toLowerCase().replace(/\s+/g, "-") })),
+  ];
+  const category = searchCategories.find((c) => c.value === categoryValue) ?? searchCategories[0];
   const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const tablet = window.matchMedia("(min-width: 768px)");
+    const desktop = window.matchMedia("(min-width: 992px)");
+    const sync = () => {
+      setMobile(!tablet.matches);
+      setShowMobileMenu(false);
+    };
+    sync();
+    tablet.addEventListener("change", sync);
+    desktop.addEventListener("change", sync);
+    return () => {
+      tablet.removeEventListener("change", sync);
+      desktop.removeEventListener("change", sync);
+    };
+  }, []);
+
+  const categoryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showCategory) return;
+    const close = (e: MouseEvent) => {
+      if (!categoryRef.current?.contains(e.target as Node)) setShowCategory(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [showCategory]);
 
   return (
     <div className="top-header-wrapper">
-      <Row className="align-items-center top-header-row g-3">
-       
-        <Col xs={1} className="d-lg-none">
-          <button className="hamburger-btn" onClick={() => setShowMobileMenu(true)}>
+      <Row className="align-items-center top-header-row g-0">
+        <Col xs="auto" className="d-lg-none">
+          <button
+            type="button"
+            className="menu-toggle"
+            onClick={() => setShowMobileMenu(true)}
+            aria-label="Open menu"
+          >
             <FiMenu />
           </button>
         </Col>
 
-        {/* Logo */}
-        <Col xs={7} sm={5} md={7} lg={2}>
+        <Col xs className="col-lg-2 logo-col">
           <Link href="/" className="logo-link">
-            <Image
-              src="/assets/img/logo/logo.png"
-              alt="IMCOCART"
-              width={180}
-              height={40}
-              priority
-            />
+            <Image src={config.logo.src} alt={config.logo.alt} width={config.logo.width} height={config.logo.height} priority unoptimized />
           </Link>
         </Col>
 
-      
-        <Col lg={2} className="d-none d-lg-block location-col">
-          <div className="location-box">
-            <FiMapPin className="location-icon" />
-            <div className="location-text">
-              <span className="delivering-to">Delivering to Chandigarh</span>
-              <strong className="update-location">Update location</strong>
-            </div>
-          </div>
-        </Col>
+        {!mobile && (
+          <Col className="location-col">
+            <PincodeSelector delivery={delivery} />
+          </Col>
+        )}
 
         <Col lg={4} className="d-none d-lg-block search-col">
           <div className="search-box">
-            <div className="category-select" onClick={() => setShowCategory(!showCategory)}>
-              <span>{selectedCategory}</span>
-              <FiChevronDown className="category-arrow" />
+            <div className="category-select" ref={categoryRef}>
+              <button
+                type="button"
+                className="category-toggle"
+                onClick={() => setShowCategory((s) => !s)}
+                aria-haspopup="listbox"
+                aria-expanded={showCategory}
+              >
+                <span>{category.label}</span>
+                <FiChevronDown className="category-arrow" />
+              </button>
               {showCategory && (
-                <ul className="category-dropdown">
-                  {categories.map((cat) => (
-                    <li
-                      key={cat}
-                      onClick={() => {
-                        setSelectedCategory(cat);
-                        setShowCategory(false);
-                      }}
-                    >
-                      {cat}
+                <ul className="category-dropdown" role="listbox">
+                  {searchCategories.map((cat) => (
+                    <li key={cat.label} role="option" aria-selected={cat.value === category.value}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCategoryValue(cat.value);
+                          setShowCategory(false);
+                        }}
+                      >
+                        {cat.label}
+                      </button>
                     </li>
                   ))}
                 </ul>
               )}
             </div>
             <span className="divider" />
-            <form
-              action=""
-              className="search-form"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <input
-                type="text"
-                placeholder="Search for items...."
-                className="search-input"
-              />
-              <button className="search-btn" type="submit">
-                <FiSearch />
-              </button>
-            </form>
+            <ProductSearch placeholder={config.searchPlaceholder} category={category.value} />
           </div>
         </Col>
 
-       
-        <Col xs={4} sm={4} md={4} lg={4} className="right-icons icons-col">
-          <Link href="/become-seller" className="icon-item">
-            <FiShoppingBag className="icon" />
-            <span className="d-none d-lg-inline">Become a Seller</span>
-          </Link>
-          <Link href="/wishlist" className="icon-item">
-            <FiHeart className="icon" />
-            <span className="d-none d-lg-inline">Wishlist</span>
-          </Link>
-          <Link href="/cart" className="icon-item">
-            <FiShoppingCart className="icon" />
-            <span className="d-none d-lg-inline">Cart</span>
-          </Link>
-          <Link href="/profile/" className="icon-item d-none d-lg-flex">
-            <FiUser className="icon" />
-            <span>Login</span>
-          </Link>
+        <Col xs="auto" lg={4} className="right-icons icons-col">
+          {config.actions.map((action) => {
+            const a = action === seller && orders ? { ...action, label: orders.label, href: orders.href } : action;
+            const showLabel = ["bag", "heart", "cart"].includes(a.icon);
+            const isCart = a.special === "cart";
+            return (
+              <Link
+                key={a.label}
+                href={a.href}
+                className={`icon-item ${a.showOn === "desktop" ? "d-none d-lg-flex" : ""}`}
+                aria-label={isCart && cartCount ? `${a.label}, ${cartCount} items` : a.special === "user" && userName ? userName : a.label}
+              >
+                {isCart ? (
+                  <span className="icon-with-badge">
+                    <HeaderIcon name={a.icon} className="icon" />
+                    {cartCount > 0 && <span className="icon-badge">{cartCount > 99 ? "99+" : cartCount}</span>}
+                  </span>
+                ) : (
+                  <HeaderIcon name={a.icon} className="icon" />
+                )}
+                {(showLabel || a.labelFrom) && (
+                  <span className={showLabel ? "d-none d-md-inline" : LABEL_CLASS[a.labelFrom ?? "lg"]} title={a.special === "user" ? userName ?? undefined : undefined}>
+                    {a.special === "user" && userName ? userName.split(" ")[0] : a.label}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </Col>
       </Row>
 
-      <MobileMenu show={showMobileMenu} onClose={() => setShowMobileMenu(false)} />
+      <MobileMenu
+        config={config}
+        delivery={mobile ? delivery : undefined}
+        cartCount={cartCount}
+        show={showMobileMenu}
+        onClose={() => setShowMobileMenu(false)}
+      />
     </div>
   );
 };

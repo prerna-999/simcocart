@@ -1,7 +1,8 @@
-'use client';
+import { productHref } from '@/lib/Header';
 import Link from 'next/link';
-import { ShoppingCart } from 'lucide-react';
-import { Product } from '@/components/hooks/useProductFilters';
+import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
+import type { Product } from '@/components/hooks/useProductFilters';
+import CartControl from './CartControl';
 
 interface ProductCardProps {
   product: Product;
@@ -9,72 +10,39 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, onAddToCart }: ProductCardProps) {
-  const {
-    slug,
-    title,
-    category,
-    price,
-    rating,
-    reviewCount,
-    imageUrl,
-    sellerName,
-    mrp,
-  } = product as Product & {
-    reviewCount?: number;
-    imageUrl?: string;
-    sellerName?: string;
-    mrp?: number;
-  };
+  const catalog = useHomeCatalog();
+  const remote = !!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.includes(product);
+  const { slug, title, category, price, rating, reviewCount, imageUrl, sellerName, mrp } = product;
+  const stars = Math.max(0, Math.min(5, Math.round(rating)));
 
   return (
-    <Link href={`/product/${slug}`} className="product-card-link">
-      <div className="product-card">
+    <article className="product-card">
+      <Link href={productHref(slug, remote)} className="product-card-link">
         <div className="product-card-image-wrap">
-          {imageUrl && (
-            <img src={imageUrl} alt={title} className="product-card-image" />
-          )}
+          {imageUrl && <img src={imageUrl} alt="" loading="lazy" className="product-card-image" />}
         </div>
-
         <div className="product-card-body">
           <span className="product-card-category">{category}</span>
           <h3 className="product-card-title">{title}</h3>
-
-          <div className="product-card-rating">
-            <span className="product-card-stars">
-              {'★'.repeat(Math.round(rating))}
-              {'☆'.repeat(5 - Math.round(rating))}
-            </span>
-            {reviewCount !== undefined && (
-              <span className="product-card-review-count">({reviewCount})</span>
-            )}
-          </div>
-
-          {sellerName && (
-            <span className="product-card-seller">Sold By {sellerName}</span>
-          )}
-
-          <div className="product-card-footer">
-            <div className="product-card-price-block">
-              <span className="product-card-price">₹{price}</span>
-              {mrp !== undefined && mrp > price && (
-                <span className="product-card-mrp">₹{mrp}</span>
-              )}
+          {Number.isFinite(rating) && (
+            <div className="product-card-rating">
+              <span className="product-card-stars" role="img" aria-label={rating + ' out of 5 stars'}>
+                {'★'.repeat(stars)}{'☆'.repeat(5 - stars)}
+              </span>
+              <strong aria-hidden="true">{rating}</strong>
+              {reviewCount != null && <span>({reviewCount})</span>}
             </div>
-
-            <button
-              className="product-card-add-btn"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onAddToCart?.(product);
-              }}
-            >
-              <ShoppingCart size={14} />
-              Add
-            </button>
-          </div>
+          )}
+          {sellerName && <span className="product-card-seller">Sold by {sellerName}</span>}
         </div>
+      </Link>
+      <div className="product-card-footer">
+        <div className="product-card-price-block">
+          <strong className="product-card-price">₹{price.toLocaleString('en-IN')}</strong>
+          {mrp != null && mrp > price && <del className="product-card-mrp">₹{mrp.toLocaleString('en-IN')}</del>}
+        </div>
+        <CartControl product={product} onAddToCart={onAddToCart} />
       </div>
-    </Link>
+    </article>
   );
 }

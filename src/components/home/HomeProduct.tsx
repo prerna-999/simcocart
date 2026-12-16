@@ -1,11 +1,17 @@
 import ProductListingLayout from '@/components/comman/ProductCard/ProductListingLayout';
 import { Container } from 'react-bootstrap';
-import { HomeProducts } from '@/data/HomeProduct';
+import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
 
 const HomeProduct = () => {
+  const { products, loading, error } = useHomeCatalog();
+  if (loading || error) return (
+    <Container className="py-4" role="status">
+      {loading ? 'Loading products…' : 'Could not load products. Please refresh to try again.'}
+    </Container>
+  );
   return (
-    <Container>
-      <ProductListingLayout title="Products For You" products={HomeProducts} />
+    <Container fluid>
+      <ProductListingLayout home title="Products For You" products={products} />
     </Container>
   );
 };

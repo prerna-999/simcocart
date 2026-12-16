@@ -20,7 +20,7 @@ export default function ProductGrid({ products, onAddToCart }: ProductGridProps)
     <div className="product-grid">
       {products.map((product) => (
         <ProductCard
-          key={product.id}
+          key={product.slug}
           product={product}
           onAddToCart={onAddToCart}
         />

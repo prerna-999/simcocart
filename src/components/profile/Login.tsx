@@ -31,7 +31,7 @@ export default function LoginForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit}>
       <div className="form-head">
         <h2>Welcome back</h2>
         <p>Log in to continue shopping fresh essentials.</p>

@@ -1,7 +1,8 @@
 'use client';
+import CartControl from '@/components/comman/ProductCard/CartControl';
 import { notFound, useParams } from 'next/navigation';
 import { Container } from 'react-bootstrap';
-import { Star, ShoppingCart, Heart, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { Star, Heart, ShieldCheck, RotateCcw } from 'lucide-react';
 import { getProductBySlug } from '@/data/allProducts';
 
 
@@ -60,7 +61,7 @@ export default function ProductDetail() {
 
             <div className="product-detail-rating-row">
               <span className="product-detail-rating-badge">
-                {rating} <Star size={12} fill="#fff" strokeWidth={0} />
+                {rating} <Star size={12} fill="var(--color-white)" strokeWidth={0} />
               </span>
               {reviewCount !== undefined && (
                 <span className="product-detail-review-count">
@@ -117,10 +118,7 @@ export default function ProductDetail() {
             )}
 
             <div className="product-detail-actions">
-              <button className="product-detail-btn product-detail-btn-primary">
-                <ShoppingCart size={16} />
-                Add to Cart
-              </button>
+              <CartControl product={product} detail />
               <button className="product-detail-btn product-detail-btn-outline">
                 Buy Now
               </button>
@@ -130,10 +128,6 @@ export default function ProductDetail() {
             </div>
 
             <div className="product-detail-trust-row">
-              <div className="product-detail-trust-item">
-                <Truck size={18} />
-                <span>Free Delivery</span>
-              </div>
               <div className="product-detail-trust-item">
                 <RotateCcw size={18} />
                 <span>7 Day Returns</span>

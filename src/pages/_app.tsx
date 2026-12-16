@@ -3,16 +3,26 @@ import type { AppProps } from "next/app";
 import "../../public/assets/css/main.css";
 import "../../public/assets/css/themes/_index.css";
 import 'bootstrap/dist/css/bootstrap.min.css';
+import { CartContext, useCartState } from "@/components/hooks/useHeaderState";
+import { CatalogContext, useCatalogState } from "@/components/hooks/useHomeCatalog";
 import Header from "@/layout/TopBar";
 import Footer from "@/layout/footer/Footer";
 export default function App({ Component, pageProps }: AppProps) {
+  const catalog = useCatalogState();
+  const cart = useCartState().map(line => {
+    if (!line.remote) return line;
+    const product = catalog.products.find(p => p.slug === line.product.slug);
+    return { ...line, product: product ?? { ...line.product, inStock: false } };
+  });
   return (
-    <>
-    <Header/>
+    <CatalogContext.Provider value={catalog}>
+    <CartContext.Provider value={cart}>
+      <Header />
       <main>
         <Component {...pageProps} />
       </main>
-      { <Footer /> }
-    </>
+      <Footer />
+    </CartContext.Provider>
+    </CatalogContext.Provider>
   );
 }

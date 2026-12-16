@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
+    "india-pincode": "^2.5.9",
     "lucide-react": "^1.28.0",
     "next": "16.2.9",
     "react": "^19.2.4",

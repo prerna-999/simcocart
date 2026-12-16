@@ -1,7 +1,7 @@
 
 'use client';
-import { useState } from 'react';
-import { X } from 'lucide-react';
+import { Zap } from 'lucide-react';
+import type { ActiveFilters } from '@/components/hooks/useProductFilters';
 
 export interface FilterOption {
   value: string;
@@ -93,166 +93,64 @@ export const productFilters: FilterConfig[] = [
 ];
 
 interface FilterPanelProps {
+  productCount?: number;
   filters: FilterConfig[];
-  activeFilters: Record<string, string[]>;
-  onFilterChange: (key: string, value: string, checked: boolean) => void;
-  onClearAll?: () => void;
-  productCount?: string;
-  className?: string;
-  onClose?: () => void;
+  activeFilters: ActiveFilters;
+  onFilterChange: (field: FilterConfig, value: string) => void;
+  onClearAll: () => void;
 }
 
-export default function FilterPanel({
-  filters,
-  activeFilters,
-  onFilterChange,
-  onClearAll,
-  productCount = '1000+ Products',
-  className = '',
-  onClose,
-}: FilterPanelProps) {
-  const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
-
-  const toggleGroup = (key: string) => {
-    setExpandedKeys((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-      return next;
-    });
-  };
-
+export default function FilterPanel({ productCount, filters, activeFilters, onFilterChange, onClearAll }: FilterPanelProps) {
   return (
-    <aside className={`filter-panel-container ${className}`}>
+    <aside className="filter-panel-container catalog-panel" aria-label="Product filters">
       <div className="filter-panel-header">
         <div>
-          <h3 className="filter-panel-title">FILTERS</h3>
-          <span className="filter-panel-count">{productCount}</span>
+          <strong className="filter-panel-title">Filters</strong>
+          {productCount != null && <span role="status" className="filter-panel-count">
+            {productCount} {productCount === 1 ? 'Product' : 'Products'}
+          </span>}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {onClearAll && (
-            <button className="filter-panel-clear-btn" onClick={onClearAll}>
-              CLEAR ALL
-            </button>
-          )}
-          {onClose && (
-            <button
-              className="filter-panel-close-btn"
-              onClick={onClose}
-              aria-label="Close filters"
-            >
-              <X size={20} />
-            </button>
-          )}
-        </div>
+        <button className="filter-panel-clear-btn" disabled={!Object.keys(activeFilters).length}
+          onClick={onClearAll}>Clear all</button>
       </div>
-
-      {filters.map((filter) => {
-        const isOpen = expandedKeys.has(filter.key);
+      {filters.map(field => {
+        const { key, label, type, options } = field;
+        const values = activeFilters[key] ?? [];
+        if (key === 'quick') return (
+          <label key={key} className="catalog-quick">
+            <Zap size={17} aria-hidden />{label}
+            <input type="checkbox" checked={values.includes('yes')} onChange={() => onFilterChange(field, 'yes')} />
+          </label>
+        );
         return (
-          <div key={filter.key} className="filter-panel-group">
-            <h4
-              className="filter-panel-group-title"
-              onClick={() => toggleGroup(filter.key)}
-            >
-              {filter.label}
-              <span
-                className={`filter-panel-chevron ${
-                  isOpen ? 'filter-panel-chevron-open' : ''
-                }`}
-              >
-                ▾
-              </span>
-            </h4>
-
-            {isOpen && (
-              <div className="filter-panel-group-body">
-                {filter.type === 'checkbox' &&
-                  filter.options?.map((option) => {
-                    const isChecked =
-                      activeFilters[filter.key]?.includes(option.value) ?? false;
-                    return (
-                      <label key={option.value} className="filter-panel-option">
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={(e) =>
-                            onFilterChange(filter.key, option.value, e.target.checked)
-                          }
-                          className="filter-panel-checkbox"
-                        />
-                        <span className="filter-panel-option-label">
-                          {option.label}
-                        </span>
-                      </label>
-                    );
-                  })}
-
-                {filter.type === 'radio' &&
-                  filter.options?.map((option) => {
-                    const isChecked = activeFilters[filter.key]?.[0] === option.value;
-                    return (
-                      <label key={option.value} className="filter-panel-option">
-                        <input
-                          type="radio"
-                          name={filter.key}
-                          checked={isChecked}
-                          onChange={() => onFilterChange(filter.key, option.value, true)}
-                          className="filter-panel-radio"
-                        />
-                        <span className="filter-panel-option-label">
-                          {option.label}
-                        </span>
-                      </label>
-                    );
-                  })}
-
-                {filter.type === 'range' && (
-                  <div className="filter-panel-range">
-                    <input
-                      type="number"
-                      placeholder="Min"
-                      value={
-                        activeFilters[filter.key]
-                          ?.find((v) => v.startsWith('min:'))
-                          ?.replace('min:', '') ?? ''
-                      }
-                      onChange={(e) =>
-                        onFilterChange(filter.key, `min:${e.target.value}`, true)
-                      }
-                      className="filter-panel-range-input"
-                    />
-                    <input
-                      type="number"
-                      placeholder="Max"
-                      value={
-                        activeFilters[filter.key]
-                          ?.find((v) => v.startsWith('max:'))
-                          ?.replace('max:', '') ?? ''
-                      }
-                      onChange={(e) =>
-                        onFilterChange(filter.key, `max:${e.target.value}`, true)
-                      }
-                      className="filter-panel-range-input"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <details key={key} className="filter-panel-group">
+            <summary className="filter-panel-group-title">
+              {label}{values.length > 0 && <span className="filter-toggle-count">{values.length}</span>}
+            </summary>
+            <div className="filter-panel-group-body">
+              {type === 'range' ? (
+                <div className="filter-panel-range">
+                  {['min','max'].map(bound => (
+                    <input key={bound} className="filter-panel-range-input" type="number" min={0}
+                      step="any" aria-label={bound === 'min' ? 'Minimum price' : 'Maximum price'}
+                      placeholder={bound === 'min' ? 'Min ₹' : 'Max ₹'}
+                      value={values.find(v => v.startsWith(bound + ':'))?.slice(4) ?? ''}
+                      onChange={e => onFilterChange(field, bound + ':' + e.target.value)} />
+                  ))}
+                </div>
+              ) : productCount != null && !options?.length ? (
+                <small>No options available</small>
+              ) : options?.map(option => (
+                <label key={option.value} className="filter-panel-option">
+                  <input type={type} checked={values.includes(option.value)}
+                    className="filter-panel-checkbox" onChange={() => onFilterChange(field, option.value)} />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </details>
         );
       })}
-
-      {onClose && (
-        <div className="filter-panel-footer">
-          <button className="filter-panel-apply-btn" onClick={onClose}>
-            Apply Filters
-          </button>
-        </div>
-      )}
     </aside>
   );
 }

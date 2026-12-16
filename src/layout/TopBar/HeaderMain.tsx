@@ -3,185 +3,12 @@
 import { useState } from "react";
 import { Row, Col } from "react-bootstrap";
 import Link from "next/link";
+import type { HeaderConfig, MenuItem } from "@/types/header";
+import { useUser } from "@/components/hooks/useHeaderState";
 
-const navItems = [
-  { label: "Best Sellers", href: "/best-sellers" },
-  { label: "Mobiles", href: "/mobiles" },
-  { label: "Customer Service", href: "/customer-service" },
-  { label: "Electronics", href: "/electronics" },
-  { label: "Fashion", href: "/fashion" },
-  { label: "Groceries", href: "/groceries" },
-  { label: "Home Essentials", href: "/home-essentials" },
-  { label: "New Releases", href: "/new-releases" },
-  { label: "Home & Kitchen", href: "/home-kitchen" },
-  { label: "Computers", href: "/computers" },
-  { label: "Gift Ideas", href: "/gift-ideas" },
-  { label: "Books", href: "/books" },
-  { label: "Beauty & Personal Care", href: "/beauty-personal-care" },
-];
-
-type MenuItem = {
-  label: string;
-  href?: string;
-  children?: MenuItem[];
-};
-
-type MenuSection = {
-  title: string;
-  items: MenuItem[];
- 
-  visibleCount?: number;
-};
-
-const menuSections: MenuSection[] = [
-  {
-    title: "Trending",
-    items: [
-      { label: "Bestsellers", href: "/best-sellers" },
-      { label: "New Releases", href: "/new-releases" },
-    ],
-  },
-  {
-    title: "Digital Content and Devices",
-    items: [
-      {
-        label: "eReaders & Devices",
-        children: [
-          { label: "All eReaders", href: "/ereaders" },
-          { label: "Reading Tablets", href: "/ereaders/tablets" },
-          { label: "Accessories", href: "/ereaders/accessories" },
-        ],
-      },
-      {
-        label: "eBooks",
-        children: [
-          { label: "All eBooks", href: "/ebooks" },
-          { label: "Fiction eBooks", href: "/ebooks/fiction" },
-          { label: "Non-Fiction eBooks", href: "/ebooks/non-fiction" },
-        ],
-      },
-      {
-        label: "Audiobooks",
-        children: [
-          { label: "All Audiobooks", href: "/audiobooks" },
-          { label: "Bestselling Audiobooks", href: "/audiobooks/bestsellers" },
-        ],
-      },
-      {
-        label: "Book Subscriptions",
-        children: [
-          { label: "Unlimited Reading Plan", href: "/subscriptions/unlimited" },
-          { label: "Monthly Book Box", href: "/subscriptions/book-box" },
-        ],
-      },
-      {
-        label: "Gift Cards",
-        children: [
-          { label: "All Gift Cards", href: "/gift-cards" },
-          { label: "eGift Cards", href: "/gift-cards/e-gift" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Shop by Category",
-    visibleCount: 4,
-    items: [
-      {
-        label: "Fiction",
-        children: [
-          { label: "All Fiction", href: "/books/fiction" },
-          { label: "Mystery & Thriller", href: "/books/fiction/mystery-thriller" },
-          { label: "Romance", href: "/books/fiction/romance" },
-          { label: "Fantasy & Sci-Fi", href: "/books/fiction/fantasy-scifi" },
-          { label: "Literary Fiction", href: "/books/fiction/literary" },
-        ],
-      },
-      {
-        label: "Non-Fiction",
-        children: [
-          { label: "All Non-Fiction", href: "/books/non-fiction" },
-          { label: "Biography & Memoir", href: "/books/non-fiction/biography" },
-          { label: "History", href: "/books/non-fiction/history" },
-          { label: "Self-Help", href: "/books/non-fiction/self-help" },
-        ],
-      },
-      {
-        label: "Children's Books",
-        children: [
-          { label: "All Children's Books", href: "/books/children" },
-          { label: "Picture Books", href: "/books/children/picture-books" },
-          { label: "Middle Grade", href: "/books/children/middle-grade" },
-          { label: "Young Adult", href: "/books/children/young-adult" },
-        ],
-      },
-      {
-        label: "Textbooks & Reference",
-        children: [
-          { label: "All Textbooks", href: "/books/textbooks" },
-          { label: "School Textbooks", href: "/books/textbooks/school" },
-          { label: "Exam Guides", href: "/books/textbooks/exam-guides" },
-        ],
-      },
-      {
-        label: "Comics & Graphic Novels",
-        children: [
-          { label: "All Comics", href: "/books/comics" },
-          { label: "Manga", href: "/books/comics/manga" },
-          { label: "Graphic Novels", href: "/books/comics/graphic-novels" },
-        ],
-      },
-      {
-        label: "Poetry & Drama",
-        children: [
-          { label: "All Poetry & Drama", href: "/books/poetry-drama" },
-          { label: "Poetry Collections", href: "/books/poetry-drama/poetry" },
-          { label: "Plays", href: "/books/poetry-drama/plays" },
-        ],
-      },
-      {
-        label: "Regional & Translated",
-        children: [
-          { label: "Hindi Books", href: "/books/regional/hindi" },
-          { label: "Punjabi Books", href: "/books/regional/punjabi" },
-          { label: "Translated Classics", href: "/books/regional/translated" },
-        ],
-      },
-      {
-        label: "Stationery & Accessories",
-        children: [
-          { label: "Bookmarks", href: "/accessories/bookmarks" },
-          { label: "Journals & Notebooks", href: "/accessories/journals" },
-          { label: "Reading Lights", href: "/accessories/reading-lights" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Programs & Features",
-    visibleCount: 4,
-    items: [
-      { label: "Gift Cards & Book Vouchers", href: "/gift-cards" },
-      { label: "UrbanWords Launchpad", href: "/launchpad" },
-      { label: "UrbanWords for Business", href: "/business" },
-      { label: "Author Spotlight", href: "/author-spotlight" },
-      { label: "Local & Indie Publishers", href: "/indie-publishers" },
-      { label: "Book Clubs", href: "/book-clubs" },
-      { label: "Buy More, Save More", href: "/deals/buy-more-save-more" },
-      { label: "Clearance Store", href: "/clearance" },
-    ],
-  },
-  {
-    title: "Help & Settings",
-    items: [
-      { label: "Your Account", href: "/account" },
-      { label: "Customer Service", href: "/customer-service" },
-      { label: "Sign in", href: "/profile/" },
-    ],
-  },
-];
-
-const HeaderMain = () => {
+const HeaderMain = ({ config }: { config: HeaderConfig }) => {
+  const { menuSections, navItems } = config;
+  const userName = useUser();
   const [showSidebar, setShowSidebar] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
@@ -262,8 +89,8 @@ const HeaderMain = () => {
   return (
     <>
       <Row className="top-header m-0">
-        <Col xs={1} lg={1} className="hamburger-col d-flex align-items-center">
-          <button className="hamburger-btn" onClick={openSidebar} aria-label="Open menu">
+        <Col xs="auto" className="hamburger-col d-flex align-items-center">
+          <button type="button" className="hamburger-btn" onClick={openSidebar} aria-label="Open categories menu">
             <span />
             <span />
             <span />
@@ -271,8 +98,7 @@ const HeaderMain = () => {
         </Col>
 
         <Col
-          xs={11}
-          lg={11}
+          xs
           className={`nav-scroll-col d-flex align-items-center ${isDragging ? "dragging" : ""}`}
           onMouseDown={handleMouseDown}
           onMouseLeave={handleMouseLeave}
@@ -281,10 +107,16 @@ const HeaderMain = () => {
         >
           <Row className="nav-items flex-nowrap m-0">
             {navItems.map((item) => (
-              <Col key={item.label} xs="auto" sm="auto" md="auto" lg="auto" className="nav-item-col">
-                <Link href={item.href} className="nav-item-text" draggable={false}>
-                  {item.label}
-                </Link>
+              <Col key={item.label} xs="auto" className="nav-item-col">
+                {item.href ? (
+                  <Link href={item.href} className="nav-item-text" draggable={false}>
+                    {item.label}
+                  </Link>
+                ) : (
+                  <button type="button" className="nav-item-text nav-item-btn" onClick={openSidebar}>
+                    {item.label}
+                  </button>
+                )}
               </Col>
             ))}
           </Row>
@@ -302,10 +134,12 @@ const HeaderMain = () => {
                 <div className="avatar-icon" />
               </Col>
               <Col xs={8} className="p-0">
-                <span className="sidebar-greeting">Hello, sign in</span>
+                <Link href="/profile" className="sidebar-greeting" onClick={closeSidebar}>
+                  {userName ? `Hello, ${userName.split(" ")[0]}` : "Hello, sign in"}
+                </Link>
               </Col>
               <Col xs={2} className="p-0 text-end">
-                <button className="close-btn" onClick={closeSidebar} aria-label="Close menu">
+                <button type="button" className="close-btn" onClick={closeSidebar} aria-label="Close menu">
                   ✕
                 </button>
               </Col>

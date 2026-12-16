@@ -32,7 +32,7 @@ export default function SignupForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit}>
       <div className="form-head">
         <h2>Create your account</h2>
         <p>Join 10K+ shoppers getting fresh deals daily.</p>
