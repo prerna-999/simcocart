@@ -13,7 +13,7 @@ export default function App({ Component, pageProps }: AppProps) {
   const cart = useCartState().map(line => {
     if (!line.remote) return line;
     const product = catalog.products.find(p => p.slug === line.product.slug);
-    return { ...line, product: product ?? { ...line.product, inStock: false } };
+    return { ...line, product: product ? { ...product, ...line.override } : { ...line.product, inStock: false } };
   });
   return (
     <CatalogContext.Provider value={catalog}>

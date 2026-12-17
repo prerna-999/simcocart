@@ -2,12 +2,12 @@ import { getProductBySlug } from '@/data/allProducts';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
-import { getDemoDetails } from '@/data/productDetailDemo';
+import { getVariantGroups } from '@/data/productOptions';
 import { useCart } from '@/components/hooks/useHeaderState';
 import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
 import type { Product } from '@/components/hooks/useProductFilters';
-import { canAdd, changeCart } from '@/lib/Header';
-import OptionsModal, { getOptionGroups, type OptionSource } from './OptionsModal';
+import { canAdd, changeCart, type LineOverride } from '@/lib/Header';
+import OptionsModal from './OptionsModal';
 
 interface CartControlProps {
   product: Product;
@@ -27,13 +27,11 @@ export default function CartControl({ product, onAddToCart, detail }: CartContro
   const [added, setAdded] = useState(false);
   const [open, setOpen] = useState(false);
 
-  // getDemoDetails is dummy data; real colours/sizes on the product override it
-  const info = { ...getDemoDetails(product), ...product } as OptionSource;
-  const groups = getOptionGroups(info);
+  const lines = useCart().filter(line => line.product.slug === slug);
 
-  const add = (options = '') => {
+  const add = (options = '', quantity = 1, line?: LineOverride) => {
     if (onAddToCart) onAddToCart(product);
-    else changeCart(slug, 1, remote ? product : undefined, options);
+    else changeCart(slug, quantity, remote ? product : undefined, options, line);
     setOpen(false);
     setAdded(true);
   };
@@ -49,13 +47,13 @@ export default function CartControl({ product, onAddToCart, detail }: CartContro
     return (
       <>
         <button type="button" className="product-card-add-btn" disabled={!available}
-          onClick={() => groups.length ? setOpen(true) : add()}>
+          onClick={() => setOpen(true)}>
           <ShoppingCart size={16} aria-hidden />
           {available ? <span>Add<span className="cart-label-end"> to Cart</span></span> : 'Out of stock'}
         </button>
 
         {open && (
-          <OptionsModal title={title} image={product.imageUrl} colors={info.colors} variants={info.variants}
+          <OptionsModal product={product} groups={getVariantGroups(product, !remote)} cart={lines}
             onHide={() => setOpen(false)} onConfirm={add} />
         )}
       </>

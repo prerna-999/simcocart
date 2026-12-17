@@ -10,16 +10,20 @@ export function productHref(slug: string, remote = false) {
   return remote ? '/product?slug=' + encodeURIComponent(slug) : '/product/' + slug;
 }
 
+// Price/image/stock of the chosen variant, saved with its cart line
+export interface LineOverride { price: number; mrp?: number; imageUrl?: string; variantStock?: number }
+
 export function readCart() {
   try {
-    const items: { slug: string; qty: number; snapshot?: Product; options?: string }[] = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    const items: { slug: string; qty: number; snapshot?: Product; options?: string; override?: LineOverride }[] = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
     if (!Array.isArray(items)) return [];
     return items.flatMap(item => {
       if (typeof item?.slug !== "string" || !Number.isSafeInteger(item.qty) || item.qty < 1) return [];
       const remote = item.snapshot?.slug === item.slug && Number.isFinite(item.snapshot?.price) && typeof item.snapshot?.title === 'string';
       const product = remote ? item.snapshot : getProductBySlug(item.slug);
       const options = typeof item.options === 'string' ? item.options : '';
-      return product ? [{ product, qty: item.qty, remote, options }] : [];
+      const override = Number.isFinite(item.override?.price) ? item.override : undefined;
+      return product ? [{ product: override ? { ...product, ...override } : product, qty: item.qty, remote, options, override }] : [];
     });
   } catch {
     return [];
@@ -32,19 +36,22 @@ export function canAdd(product: Product, qty: number, amount = 1) {
 }
 
 // options = chosen colour/size; each choice is kept as its own cart line
-export function changeCart(slug: string, delta: number, current?: Product, options = '') {
-  const cart = readCart().map(({ product, qty, remote, options }) => ({ slug: product.slug, qty, options, snapshot: remote ? product : undefined }));
+export function changeCart(slug: string, delta: number, current?: Product, options = '', override?: LineOverride) {
+  const cart = readCart().map(({ product, qty, remote, options, override }) => ({ slug: product.slug, qty, options, override, snapshot: remote ? product : undefined }));
   const line = cart.find(item => item.slug === slug && item.options === options);
   const inCart = cart.reduce((sum, item) => item.slug === slug ? sum + item.qty : sum, 0);
   if (delta > 0) {
     const product = current ?? line?.snapshot ?? getProductBySlug(slug);
     if (!product || !canAdd(product, inCart, delta)) return;
+    const limit = (override ?? line?.override)?.variantStock;
+    if (limit !== undefined && (line?.qty ?? 0) + delta > limit) return;
   }
   if (line) {
     line.qty += delta;
     if (current) line.snapshot = current;
+    if (override) line.override = override;
   }
-  else if (delta > 0) cart.push({ slug, qty: delta, options, snapshot: current });
+  else if (delta > 0) cart.push({ slug, qty: delta, options, override, snapshot: current });
 
   try {
     localStorage.setItem(CART_KEY, JSON.stringify(cart.filter(item => item.qty > 0)));

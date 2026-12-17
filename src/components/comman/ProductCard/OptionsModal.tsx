@@ -1,61 +1,107 @@
 import { useState } from 'react';
 import { Modal } from 'react-bootstrap';
-import { ShoppingCart } from 'lucide-react';
+import { Minus, Plus, ShoppingCart } from 'lucide-react';
+import type { Product } from '@/components/hooks/useProductFilters';
+import type { VariantGroup } from '@/data/productOptions';
+import type { LineOverride } from '@/lib/Header';
 
+// Still used by the product detail page
 export interface OptionSource {
   colors?: { name: string; filter?: string; images?: string[] }[];
   variants?: { label: string; options: string[] }[];
 }
-
 export const getOptionGroups = ({ colors, variants }: OptionSource) => [
   ...(colors?.length ? [{ label: 'Colour', options: colors.map(color => color.name) }] : []),
   ...(variants ?? []),
 ].filter(group => group.options.length);
 
-interface Props extends OptionSource {
-  title: string;
-  image?: string;
-  initial?: Record<string, string>;
+interface Props {
+  product: Product;
+  groups: VariantGroup[];
+  cart: { options: string; qty: number }[]; // lines of this product already in the cart
   onHide: () => void;
-  onConfirm: (options: string) => void;
+  onConfirm: (options: string, quantity: number, line: LineOverride) => void;
 }
 
+const money = (n: number) => '₹' + n.toLocaleString('en-IN');
+
 // Mount this only while the popup is open, so the selection starts fresh each time
-export default function OptionsModal({ title, image, colors, variants, initial = {}, onHide, onConfirm }: Props) {
-  const [selected, setSelected] = useState<Record<string, string>>(initial);
-  const groups = getOptionGroups({ colors, variants });
-  const ready = groups.every(group => selected[group.label]);
+export default function OptionsModal({ product, groups, cart, onHide, onConfirm }: Props) {
+  const [selected, setSelected] = useState<Record<string, string>>(() => Object.fromEntries(groups.flatMap(g => {
+    const own = [product.color, product.ram, product.storage].map(v => String(v).replace(/(\d)GB/, '$1 GB'));
+    const match = g.options.find(o => own.includes(o.value)) ?? (g.options.length === 1 ? g.options[0] : undefined);
+    return match && match.stock !== 0 ? [[g.label, match.value]] : [];
+  })));
+  const [quantity, setQuantity] = useState(1);
+
+  const chosen = groups.flatMap(g => g.options.filter(o => o.value === selected[g.label]));
+  const missing = groups.filter(g => !selected[g.label]).map(g => g.label);
+  const extra = chosen.reduce((sum, o) => sum + (o.price ?? 0), 0);
+  const price = product.price + extra;
+  const mrp = product.mrp ? product.mrp + extra : undefined;
+  const image = chosen.find(o => o.image)?.image ?? product.imageUrl;
+  const options = groups.map(g => g.label + ': ' + selected[g.label]).join(', ');
+
+  const limits = chosen.flatMap(o => (o.stock === undefined ? [] : [o.stock]));
+  const variantStock = limits.length ? Math.min(...limits) : undefined;
+  const inLine = cart.find(line => line.options === options)?.qty ?? 0;
+  const inCart = cart.reduce((sum, line) => sum + line.qty, 0);
+  const left = product.inStock === false ? 0 : Math.max(0, Math.min(
+    variantStock === undefined ? Infinity : variantStock - inLine,
+    product.stock === undefined ? Infinity : product.stock - inCart,
+  ));
+  const qty = Math.min(quantity, Math.max(1, left));
 
   return (
-    <Modal show onHide={onHide} centered>
+    <Modal show onHide={onHide} centered scrollable fullscreen="sm-down" className="card-options-modal">
       <Modal.Header closeButton>
-        <Modal.Title as="h2" className="card-options-title">{title}</Modal.Title>
+        <Modal.Title as="h2" className="card-options-title">{product.title}</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        {groups.map(group => (
-          <div key={group.label} className="card-options-group">
-            <p>{group.label}: <strong>{selected[group.label] ?? 'Select'}</strong></p>
+        <div className="card-options-summary">
+          {image && <img src={image} alt={product.title} />}
+          <div>
+            <strong className="card-options-price">{money(price)}</strong>
+            {mrp && mrp > price && <>
+              <del>{money(mrp)}</del>
+              <span className="card-options-off">{Math.round((1 - price / mrp) * 100)}% off</span>
+            </>}
+            <p role="status" className={left ? 'card-options-stock' : 'card-options-stock is-out'}>
+              {!left ? 'Out of stock' : left <= 5 ? `Only ${left} left` : 'In stock'}
+            </p>
+          </div>
+        </div>
+
+        {groups.map(g => (
+          <div key={g.label} className="card-options-group">
+            <p>{g.label}: <strong>{selected[g.label] ?? 'Select'}</strong></p>
             <div className="card-options-list">
-              {group.options.map(option => {
-                const color = group.label === 'Colour' ? colors?.find(item => item.name === option) : undefined;
-                const src = color?.images?.[0] ?? image;
-                return (
-                  <button key={option} type="button" aria-pressed={selected[group.label] === option}
-                    className={color ? 'card-options-item card-options-color' : 'card-options-item'}
-                    onClick={() => setSelected(current => ({ ...current, [group.label]: option }))}>
-                    {color && src && <img src={src} alt="" style={{ filter: color.filter }} />}
-                    <span>{option}</span>
-                  </button>
-                );
-              })}
+              {g.options.map(o => (
+                <button key={o.value} type="button" className="card-options-item" disabled={o.stock === 0}
+                  aria-pressed={selected[g.label] === o.value}
+                  onClick={() => { setSelected(s => ({ ...s, [g.label]: o.value })); setQuantity(1); }}>
+                  {o.swatch && <span className="card-options-swatch" style={{ background: o.swatch }} />}
+                  {o.value}
+                </button>
+              ))}
             </div>
           </div>
         ))}
-        <button type="button" className="product-card-add-btn card-options-submit" disabled={!ready}
-          onClick={() => onConfirm(groups.map(group => group.label + ': ' + selected[group.label]).join(', '))}>
-          <ShoppingCart size={16} aria-hidden /> Add to Cart
-        </button>
+
+        <div className="card-options-group card-options-qty">
+          <span>Quantity</span>
+          <button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQuantity(qty - 1)}><Minus size={16} /></button>
+          <output>{qty}</output>
+          <button type="button" aria-label="Increase quantity" disabled={qty >= left} onClick={() => setQuantity(qty + 1)}><Plus size={16} /></button>
+        </div>
       </Modal.Body>
+      <Modal.Footer>
+        <button type="button" className="product-card-add-btn card-options-submit" disabled={!!missing.length || !left}
+          onClick={() => onConfirm(options, qty, { price, mrp, imageUrl: image, variantStock })}>
+          <ShoppingCart size={16} aria-hidden />
+          {missing.length ? 'Select ' + missing.join(', ') : `Add to Cart · ${money(price * qty)}`}
+        </button>
+      </Modal.Footer>
     </Modal>
   );
 }
