@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'next/router';
 import { Offcanvas, Container, Row, Col } from 'react-bootstrap';
 import { ArrowLeft, ArrowRight, Minus, Plus, X } from 'lucide-react';
 import type { FilterConfig } from './FilterPanel';
@@ -7,7 +8,15 @@ import type { Merchandising } from '@/lib/merchandising';
 
 export interface SortChoice { value: string; label: string; disabled?: boolean }
 
+export interface CategoryNav {
+  parent: string;
+  sub: string;
+  items: { slug: string; name: string; subs: { slug: string; name: string; count: number }[] }[];
+}
+
 interface Props {
+  nav?: CategoryNav;
+  clearApplies?: boolean;
   onClose: () => void;
   products: Product[];
   settings: Merchandising;
@@ -24,17 +33,23 @@ const rank = (key: string) => (ORDER.indexOf(key) + 1) || ORDER.length + 1;
 const title = (f: FilterConfig) => (NAMES[f.key]?.[0] === f.label ? NAMES[f.key][1] : f.label);
 
 /** Mounted only while open, so the draft always starts from the applied filters. */
-export default function FilterDrawer({ onClose, products, settings, fields, sorts, active, sort, onApply }: Props) {
+export default function FilterDrawer({ onClose, products, settings, fields, sorts, active, sort, onApply, clearApplies, nav }: Props) {
+  const router = useRouter();
+  const [pick, setPick] = useState({ parent: nav?.parent, sub: nav?.sub });
   const [draft, setDraft] = useState(active);
   const [draftSort, setDraftSort] = useState(sort);
   const [view, setView] = useState<string | null>(null);
   const [priceOpen, setPriceOpen] = useState(true);
-  const count = useProductFilters(products, draft, draftSort, settings).length;
+  const matched = useProductFilters(products, draft, draftSort, settings).length;
+  const group = nav?.items.find(c => c.slug === pick.parent);
+  const picked = group?.subs.find(s => s.slug === pick.sub);
+  const moved = !!nav && (pick.parent !== nav.parent || pick.sub !== nav.sub);
+  const count = moved ? picked?.count ?? 0 : matched;
 
   const price = fields.find(f => f.type === 'range');
   const rows = fields.filter(f => f.type !== 'range' && f.options?.length).sort((a, b) => rank(a.key) - rank(b.key));
   const field = rows.find(f => f.key === view);
-  const dirty = Object.keys(draft).length > 0 || draftSort !== sorts[0].value;
+  const dirty = moved || Object.keys(active).length > 0 || sort !== sorts[0].value || Object.keys(draft).length > 0 || draftSort !== sorts[0].value;
 
   const prices = products.map(p => p.price);
   const low = prices.length ? Math.floor(Math.min(...prices)) : 0;
@@ -60,7 +75,7 @@ export default function FilterDrawer({ onClose, products, settings, fields, sort
     </Col>
   );
 
-  const heading = view === 'sort' ? 'Sort by' : field ? title(field) : 'Filter';
+  const heading = view === 'sort' ? 'Sort by' : field ? title(field) : view === 'nav-parent' ? 'Category' : view === 'nav-sub' ? 'Subcategory' : 'Filter';
 
   return (
     <Offcanvas show onHide={onClose} placement="end" className="filter-drawer" aria-label="Filter">
@@ -100,6 +115,19 @@ export default function FilterDrawer({ onClose, products, settings, fields, sort
                 </>}
               </Col>
             )}
+            {!view && nav && [['nav-parent', 'Category', group?.name], ['nav-sub', 'Subcategory', picked?.name]].map(([key, label, value]) => (
+              <Col xs={12} key={key}>
+                <button type="button" className="filter-drawer-row" onClick={() => setView(key!)}>
+                  <span>{label}: {value}</span>
+                  <ArrowRight />
+                </button>
+              </Col>
+            ))}
+            {view === 'nav-parent' && nav?.items.map(c =>
+              option(c.slug, 'radio', c.name, pick.parent === c.slug,
+                () => setPick({ parent: c.slug, sub: c.slug === nav.parent ? nav.sub : c.subs[0].slug })))}
+            {view === 'nav-sub' && group?.subs.map(s =>
+              option(s.slug, 'radio', s.name, pick.sub === s.slug, () => setPick({ ...pick, sub: s.slug })))}
             {!view && [{ key: 'sort', label: 'Sort by' }, ...rows.map(f => ({ key: f.key, label: title(f) }))].map(row => (
               <Col xs={12} key={row.key}>
                 <button type="button" className="filter-drawer-row" onClick={() => setView(row.key)}>
@@ -121,11 +149,15 @@ export default function FilterDrawer({ onClose, products, settings, fields, sort
         <Row className="g-3">
           <Col xs={6}>
             <button type="button" className="filter-drawer-clear" disabled={!dirty}
-              onClick={() => { setDraft({}); setDraftSort(sorts[0].value); }}>Clear</button>
+              onClick={() => { setDraft({}); setDraftSort(sorts[0].value); setPick({ parent: nav?.parent, sub: nav?.sub }); if (clearApplies) onApply({}, sorts[0].value); }}>Clear</button>
           </Col>
           <Col xs={6}>
             <button type="button" className="filter-drawer-view"
-              onClick={() => { onApply(draft, draftSort); onClose(); }}>View [{count}]</button>
+              onClick={() => {
+                if (moved) router.push(`/category/${pick.parent}/${pick.sub}`);
+                else onApply(draft, draftSort);
+                onClose();
+              }}>View [{count}]</button>
           </Col>
         </Row>
       </Container>

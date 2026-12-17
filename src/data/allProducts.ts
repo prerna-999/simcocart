@@ -2,6 +2,7 @@ import { Product } from '@/components/hooks/useProductFilters';
 import { HomeProducts } from './HomeProduct';
 import { mobiledata } from './MobileData';
 import { ElectronicsProducts } from './ElectronicsProducts';
+import { categoryProducts } from './categoryCatalog';
 
 export const allProducts: Product[] = [
   ...HomeProducts,
@@ -10,7 +11,7 @@ export const allProducts: Product[] = [
 ];
 
 export function getProductBySlug(slug: string): Product | undefined {
-  return allProducts.find(
+  return [...allProducts, ...categoryProducts].find(
     (p) => p.slug.toString().trim().toLowerCase() === slug.toString().trim().toLowerCase()
   );
 }

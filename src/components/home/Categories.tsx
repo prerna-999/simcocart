@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { Container, Row, Col } from "react-bootstrap";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { fill, useHomeContent } from "../../lib/homeContent";
@@ -57,10 +58,10 @@ const Categories: React.FC = () => {
                 />}
               </div>
 
-              <button type="button" className="shop-now-btn" tabIndex={copy === 1 ? 0 : -1}>
+              <Link href={cat.link || "/category"} className="shop-now-btn text-decoration-none" tabIndex={copy === 1 ? 0 : -1}>
                 <span>{buttonLabel}</span>
                 <FaChevronRight className="shop-now-btn__icon" />
-              </button>
+              </Link>
             </div>
           )))}
         </div>

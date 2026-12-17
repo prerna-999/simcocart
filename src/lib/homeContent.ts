@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export interface Category { id: number; title: string; image: string }
+export interface Category { id: number; title: string; image: string; link?: string }
 export interface Offer {
   id: number; discount: string; condition: string; validity: string; code: string;
   gradient: "warm" | "blue" | "red" | "sky";
@@ -15,16 +15,16 @@ export interface HomeContent {
 
 export const DEFAULT_CONTENT: HomeContent = {
   categories: { heading: "Shop by Categories", buttonLabel: "Shop Now", items: [
-  { id: 1, title: "Men Clothing", image: "/assets/img/all-images/home/categories.avif" },
-  { id: 2, title: "Women Clothing", image: "/assets/img/all-images/home/categories1.avif" },
-  { id: 3, title: "Electronics", image: "/assets/img/all-images/home/categories2.avif" },
-  { id: 4, title: "Toys & Stationery", image: "/assets/img/all-images/home/categories3.avif" },
-  { id: 5, title: "Footwear", image: "/assets/img/all-images/home/categories.avif" },
-  { id: 6, title: "Beauty Wellness", image: "/assets/img/all-images/home/categories1.avif" },
-  { id: 7, title: "Electronics", image: "/assets/img/all-images/home/categories2.avif" },
-  { id: 8, title: "Toys & Stationery", image: "/assets/img/all-images/home/categories3.avif" },
-  { id: 9, title: "Footwear", image: "/assets/img/all-images/home/categories.avif" },
-  { id: 10, title: "Beauty Wellness", image: "/assets/img/all-images/home/categories1.avif" },
+  { id: 1, title: "Men Clothing", image: "/assets/img/all-images/home/categories.avif", link: "/category/men" },
+  { id: 2, title: "Women Clothing", image: "/assets/img/all-images/home/categories1.avif", link: "/category/women" },
+  { id: 3, title: "Electronics", image: "/assets/img/all-images/home/categories2.avif", link: "/category/electronics" },
+  { id: 4, title: "Toys & Stationery", image: "/assets/img/all-images/home/categories3.avif", link: "/category/toys-stationery" },
+  { id: 5, title: "Footwear", image: "/assets/img/all-images/home/categories.avif", link: "/category/footwear" },
+  { id: 6, title: "Beauty Wellness", image: "/assets/img/all-images/home/categories1.avif", link: "/category/beauty-wellness" },
+  { id: 7, title: "Electronics", image: "/assets/img/all-images/home/categories2.avif", link: "/category/electronics" },
+  { id: 8, title: "Toys & Stationery", image: "/assets/img/all-images/home/categories3.avif", link: "/category/toys-stationery" },
+  { id: 9, title: "Footwear", image: "/assets/img/all-images/home/categories.avif", link: "/category/footwear" },
+  { id: 10, title: "Beauty Wellness", image: "/assets/img/all-images/home/categories1.avif", link: "/category/beauty-wellness" },
 ] },
   offers: { heading: "Bank & Wallet Offers", copyLabel: "copy_code", items: [
   {

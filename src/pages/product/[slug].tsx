@@ -14,6 +14,7 @@ import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
 import type { Product } from '@/components/hooks/useProductFilters';
 import { getDemoDetails } from '@/data/productDetailDemo';
 import { allProducts, getProductBySlug } from '@/data/allProducts';
+import { categoryProducts } from '@/data/categoryCatalog';
 import { canAdd, changeCart, getSearchUrl } from '@/lib/Header';
 
 // Optional fields the dashboard/API can send for any category.
@@ -323,7 +324,7 @@ export default function ProductDetailPage({ product }: { product: Product }) {
 }
 
 export const getStaticPaths: GetStaticPaths = async () => ({
-  paths: allProducts.filter(p => !!p.slug).map(p => ({ params: { slug: p.slug } })),
+  paths: [...allProducts, ...categoryProducts].filter(p => !!p.slug).map(p => ({ params: { slug: p.slug } })),
   fallback: false,
 });
 

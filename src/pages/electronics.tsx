@@ -1,8 +1,10 @@
-import ElectronicsPage from "@/components/ElectronicsProducts";
-export default function Electronics() {
-  return (
-    <>
-  <ElectronicsPage/>
-    </>
-  );
+import type { GetServerSideProps } from 'next';
+
+// Old page now opens the common category design.
+export const getServerSideProps: GetServerSideProps = async () => ({
+  redirect: { destination: '/category/electronics', permanent: false },
+});
+
+export default function Redirect() {
+  return null;
 }

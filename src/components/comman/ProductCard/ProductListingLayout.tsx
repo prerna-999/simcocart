@@ -9,7 +9,7 @@ import { useFacets, useProductFilters, sortLabels, toggleFilter, type Product, t
 import { useUrlFilterSync } from '@/components/hooks/useUrlFilterSync';
 import ProductGrid from './ProductGrid';
 import ProductCard from './ProductCard';
-import FilterDrawer from '../FilterPanel/FilterDrawer';
+import FilterDrawer, { type CategoryNav } from '../FilterPanel/FilterDrawer';
 
 interface Props {
   title: string;
@@ -17,14 +17,16 @@ interface Props {
   filters?: FilterConfig[];
   search?: boolean;
   home?: boolean;
+  nav?: CategoryNav; // category choice inside the filter drawer
+  exclusive?: boolean; // use only the passed filters
 }
 
 const defaults: Merchandising = {};
-export default function ProductListingLayout({ title, products, filters = productFilters, search, home }: Props) {
+export default function ProductListingLayout({ title, products, filters = productFilters, search, home, exclusive, nav }: Props) {
   const { settings = defaults } = useHomeCatalog();
-  const fields = useMemo(() => filters === productFilters ? filters : [
+  const fields = useMemo(() => exclusive || filters === productFilters ? filters : [
     ...filters, ...productFilters.filter(f => !filters.some(item => item.key === f.key)),
-  ], [filters]);
+  ], [filters, exclusive]);
   const facets = useFacets(products, fields, settings, home);
   const config = settings.sorts;
   const hasEstimates = products.some(product => product.delivery?.minutes != null);
@@ -83,7 +85,7 @@ export default function ProductListingLayout({ title, products, filters = produc
           </div>
         )}
         {filterOpen && (
-          <FilterDrawer onClose={() => setFilterOpen(false)} products={products} settings={settings}
+          <FilterDrawer nav={nav} clearApplies={exclusive} onClose={() => setFilterOpen(false)} products={products} settings={settings}
             fields={facets} sorts={choices} active={active} sort={sort} onApply={update} />
         )}
       </section>
