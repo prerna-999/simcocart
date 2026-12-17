@@ -1,11 +1,11 @@
-import FavBanner from "./Favorite-Banner";
+import Wishlist from "./Wishlist";
 
 
 const FavPage = () => 
   {
   return (
     <>
-    <FavBanner/>
+    <Wishlist/>
    
     </>
   );

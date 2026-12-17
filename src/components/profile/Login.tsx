@@ -1,117 +1,96 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { sendOtp, OTP_MOBILE_KEY, OTP_NAME_KEY, REMEMBER_MOBILE_KEY } from "@/lib/otp";
 
-export interface LoginFormValues {
-  email: string;
-  password: string;
-  remember: boolean;
-}
+export default function LoginForm({ onRegister }: { onRegister: () => void }) {
+  const router = useRouter();
+  const [mobile, setMobile] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const valid = /^[6-9]\d{9}$/.test(mobile);
 
-export interface LoginFormProps {
-  values: LoginFormValues;
-  onChange: (values: LoginFormValues) => void;
-  onSubmit: (values: LoginFormValues) => void;
-  loading?: boolean;
-  error?: string;
-}
+  useEffect(() => {
+    const saved = localStorage.getItem(REMEMBER_MOBILE_KEY);
+    if (saved) {
+      setMobile(saved);
+      setRemember(true);
+    }
+  }, []);
 
-export default function LoginForm({
-  values,
-  onChange,
-  onSubmit,
-  loading,
-  error,
-}: LoginFormProps) {
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(values);
+    if (!valid) return;
+    setError("");
+    setLoading(true);
+    try {
+      await sendOtp(mobile);
+      if (remember) localStorage.setItem(REMEMBER_MOBILE_KEY, mobile);
+      else localStorage.removeItem(REMEMBER_MOBILE_KEY);
+      sessionStorage.setItem(OTP_MOBILE_KEY, mobile);
+      sessionStorage.removeItem(OTP_NAME_KEY);
+      await router.push("/verify-otp");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send OTP. Try again.");
+      setLoading(false);
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="mobile-form" onSubmit={handleSubmit}>
       <div className="form-head">
         <h2>Welcome back</h2>
-        <p>Log in to continue shopping fresh essentials.</p>
       </div>
 
-      {error && <div className="auth-error">{error}</div>}
+      {error && <div className="auth-error" role="alert">{error}</div>}
 
       <div className="field-group">
-        <label htmlFor="login-email">Email address</label>
-        <div className="field-box">
-          <svg className="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="2" y="4" width="20" height="16" rx="2" />
-            <path d="M2 6l10 7 10-7" />
-          </svg>
+        <label htmlFor="login-mobile">Mobile number</label>
+        <div className="mobile-field">
+          <span className="mobile-field-code">+91</span>
           <input
-            id="login-email"
-            type="email"
-            required
-            placeholder="you@example.com"
-            value={values.email}
-            onChange={(e) => onChange({ ...values, email: e.target.value })}
+            id="login-mobile"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="10-digit number"
+            value={mobile}
+            onChange={(e) => {
+              let digits = e.target.value.replace(/\D/g, "");
+              if (digits.length > 10) digits = digits.replace(/^(91|0)/, "");
+              setMobile(digits.slice(0, 10));
+            }}
           />
-        </div>
-      </div>
-
-      <div className="field-group">
-        <label htmlFor="login-password">Password</label>
-        <div className="field-box">
-          <svg className="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="4" y="10" width="16" height="10" rx="2" />
-            <path d="M8 10V7a4 4 0 018 0v3" />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <rect x="6" y="2" width="12" height="20" rx="2" />
+            <path d="M11 18h2" />
           </svg>
-          <input
-            id="login-password"
-            type={showPassword ? "text" : "password"}
-            required
-            placeholder="Enter your password"
-            value={values.password}
-            onChange={(e) =>
-              onChange({ ...values, password: e.target.value })
-            }
-          />
-          <button
-            type="button"
-            className="toggle-eye"
-            onClick={() => setShowPassword((p) => !p)}
-            aria-label="Toggle password visibility"
-          >
-            {showPassword ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17.94 17.94A10.94 10.94 0 0112 19c-7 0-11-7-11-7a20.3 20.3 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 7 11 7a20.29 20.29 0 01-3.34 4.36M14.12 14.12a3 3 0 11-4.24-4.24" />
-                <path d="M1 1l22 22" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            )}
-          </button>
         </div>
       </div>
 
       <div className="row-between">
         <label className="remember">
-          <input
-            type="checkbox"
-            checked={values.remember}
-            onChange={(e) =>
-              onChange({ ...values, remember: e.target.checked })
-            }
-          />
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           Remember me
         </label>
-        <a href="/forgot-password">Forgot password?</a>
       </div>
 
-      <button type="submit" className="login-btn" disabled={loading}>
-        {loading ? "Logging in..." : "Log in"}
+      <button type="submit" className="login-btn" disabled={!valid || loading}>
+        {loading ? "Sending OTP..." : "Login"}
       </button>
+
+      <p className="auth-legal">
+        By continuing you agree to our <Link href="/terms-and-conditions">Terms &amp; Conditions</Link> and{" "}
+        <Link href="/privacy-policy">Privacy Policy</Link>.
+      </p>
+
+      <p className="switch-text">
+        Not a member?{" "}
+        <button type="button" className="auth-link-btn" onClick={onRegister}>Register now</button>
+      </p>
     </form>
   );
 }

@@ -1,105 +1,8 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Container } from "react-bootstrap";
+import { fill, useHomeContent } from "../../lib/homeContent";
+import { useAutoCarousel } from "../hooks/useAutoCarousel";
 
-interface Offer {
-  id: number;
-  discount: string; 
-  condition: string; 
-  validity: string;
-  code: string; 
-  gradient: "warm" | "blue" | "red" | "sky"; 
-}
-
-const OFFERS: Offer[] = [
-  {
-    id: 1,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "warm",
-  },
-  {
-    id: 2,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "blue",
-  },
-  {
-    id: 3,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "red",
-  },
-  {
-    id: 4,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "sky",
-  },
-   {
-    id: 5,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "warm",
-  },
-  {
-    id: 6,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "blue",
-  },
-  {
-    id: 7,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "red",
-  },
-  {
-    id: 8,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "sky",
-  },
-];
-
-const CARDS_PER_VIEW = {
-  desktop: 4,
-  tablet: 2,
-  mobile: 1,
-};
-
-function useVisibleCards() {
-  const [visible, setVisible] = useState(CARDS_PER_VIEW.desktop);
-
-  useEffect(() => {
-    const updateVisible = () => {
-      const width = window.innerWidth;
-      if (width < 640) setVisible(CARDS_PER_VIEW.mobile);
-      else if (width < 1024) setVisible(CARDS_PER_VIEW.tablet);
-      else setVisible(CARDS_PER_VIEW.desktop);
-    };
-    updateVisible();
-    window.addEventListener("resize", updateVisible);
-    return () => window.removeEventListener("resize", updateVisible);
-  }, []);
-
-  return visible;
-}
 
 const GiftIllustration: React.FC = () => (
   <div className="offer-card__illustration" aria-hidden="true">
@@ -121,7 +24,7 @@ const GiftIllustration: React.FC = () => (
   </div>
 );
 
-const CopyCodeButton: React.FC<{ code: string }> = ({ code }) => {
+const CopyCodeButton: React.FC<{ code: string; label: string; tabIndex: number }> = ({ code, label, tabIndex }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -134,48 +37,29 @@ const CopyCodeButton: React.FC<{ code: string }> = ({ code }) => {
   };
 
   return (
-    <button type="button" className="offer-card__copy-btn" onClick={handleCopy}>
-      {copied ? "copied!" : "copy_code"}
+    <button type="button" className="offer-card__copy-btn" onClick={handleCopy} tabIndex={tabIndex}>
+      {copied ? "copied!" : label}
     </button>
   );
 };
 
 const BankWalletOffers: React.FC = () => {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
-  const visibleCards = useVisibleCards();
-
-  const maxIndex = Math.max(OFFERS.length - visibleCards, 0);
-
-  const goPrev = () => setIndex((prev) => Math.max(prev - 1, 0));
-  const goNext = () => setIndex((prev) => Math.min(prev + 1, maxIndex));
-
-  useEffect(() => {
-    if (index > maxIndex) setIndex(maxIndex);
-  }, [maxIndex, index]);
-
-  const totalCards = OFFERS.length;
-
-  const trackStyle: React.CSSProperties = {
-    width: `${(totalCards / visibleCards) * 100}%`,
-    transform: `translateX(-${(index / totalCards) * 100}%)`,
-  };
-
-  const isPrevDisabled = index === 0;
-  const isNextDisabled = index >= maxIndex;
+  const { heading, copyLabel, items } = useHomeContent().offers;
+  const list = fill(items);
+  const { trackRef, step } = useAutoCarousel<HTMLDivElement>(list.length);
+  if (!list.length) return null;
 
   return (
     <section className="offers-showcase" aria-label="Bank and wallet offers">
       <Container>
           <div className="offers-showcase__header">
-        <h2 className="offers-showcase__title">Bank &amp; Wallet Offers</h2>
+        <h2 className="offers-showcase__title">{heading}</h2>
 
         <div className="offers-showcase__controls">
           <button
             type="button"
             className="offers-showcase__nav-btn"
-            onClick={goPrev}
-            disabled={isPrevDisabled}
+            onClick={() => step(-1)}
             aria-label="Previous offers"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -191,8 +75,7 @@ const BankWalletOffers: React.FC = () => {
           <button
             type="button"
             className="offers-showcase__nav-btn"
-            onClick={goNext}
-            disabled={isNextDisabled}
+            onClick={() => step(1)}
             aria-label="Next offers"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -209,12 +92,12 @@ const BankWalletOffers: React.FC = () => {
       </div>
 
       <div className="offers-showcase__viewport">
-        <div className="offers-showcase__track" ref={trackRef} style={trackStyle}>
-          {OFFERS.map((offer) => (
+        <div className="offers-showcase__track" ref={trackRef}>
+          {[0, 1, 2].flatMap((copy) => list.map((offer, i) => (
             <div
               className="offer-card-wrap"
-              style={{ flex: `0 0 ${100 / totalCards}%` }}
-              key={offer.id}
+              key={`${copy}-${i}`}
+                aria-hidden={copy !== 1}
             >
               <div className="offer-card">
                 <div className="offer-card__top">
@@ -227,11 +110,11 @@ const BankWalletOffers: React.FC = () => {
                   <span className="offer-card__code">
                     Code : <strong>{offer.code}</strong>
                   </span>
-                  <CopyCodeButton code={offer.code} />
+                  <CopyCodeButton label={copyLabel} code={offer.code} tabIndex={copy === 1 ? 0 : -1} />
                 </div>
               </div>
             </div>
-          ))}
+          )))}
         </div>
       </div>
       </Container>

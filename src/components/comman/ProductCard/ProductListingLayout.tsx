@@ -8,6 +8,8 @@ import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
 import { useFacets, useProductFilters, sortLabels, toggleFilter, type Product, type ActiveFilters } from '@/components/hooks/useProductFilters';
 import { useUrlFilterSync } from '@/components/hooks/useUrlFilterSync';
 import ProductGrid from './ProductGrid';
+import ProductCard from './ProductCard';
+import FilterDrawer from '../FilterPanel/FilterDrawer';
 
 interface Props {
   title: string;
@@ -43,10 +45,50 @@ export default function ProductListingLayout({ title, products, filters = produc
     return () => desktop.removeEventListener('change', close);
   }, []);
 
+  const [filterOpen, setFilterOpen] = useState(false);
+
   const panel = (values: ActiveFilters, commit: (next: ActiveFilters) => void) => (
     <FilterPanel productCount={home ? results.length : undefined} filters={facets} activeFilters={values} onClearAll={() => commit({})}
       onFilterChange={(field, value) => commit(toggleFilter(values, field, value))} />
   );
+
+  if (home) {
+    const names: Record<string, string> = { relevance: 'Recommended', 'price-low': 'Lowest price', 'price-high': 'Highest price' };
+    const choices = sorts.map(value => ({
+      value, label: config?.[value]?.label || names[value] || sortLabels[value],
+      disabled: value === 'fastest' && !hasEstimates,
+    }));
+    return (
+      <section className="catalog-section catalog-listing">
+        <Row className="align-items-center mb-3">
+          <Col><h1 className="product-listing-title">{title}</h1></Col>
+          <Col xs="auto">
+            <button type="button" className="filter-trigger" aria-haspopup="dialog" onClick={() => setFilterOpen(true)}>
+              Filter{chips.length ? ` (${chips.length})` : ''}
+              <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+                <path d="M0 3h18M0 11h18" stroke="currentColor" strokeWidth="1.5" />
+                <path d="M10 0h5v6h-5zM3 8h5v6H3z" fill="currentColor" />
+              </svg>
+            </button>
+          </Col>
+        </Row>
+        {results.length ? (
+          <Row xs={1} sm={2} lg={3} xl={4} className="g-3">
+            {results.map(product => <Col key={product.slug}><ProductCard product={product} /></Col>)}
+          </Row>
+        ) : (
+          <div className="product-grid-empty">
+            <p>No products match these filters.</p>
+            <button type="button" className="filter-trigger" onClick={() => update({})}>Reset filters</button>
+          </div>
+        )}
+        {filterOpen && (
+          <FilterDrawer onClose={() => setFilterOpen(false)} products={products} settings={settings}
+            fields={facets} sorts={choices} active={active} sort={sort} onApply={update} />
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="catalog-section catalog-listing">

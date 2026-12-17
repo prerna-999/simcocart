@@ -1,3 +1,4 @@
+import { getProductBySlug } from '@/data/allProducts';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
@@ -16,7 +17,7 @@ interface CartControlProps {
 
 export default function CartControl({ product, onAddToCart, detail }: CartControlProps) {
   const catalog = useHomeCatalog();
-  const remote = !!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.includes(product);
+  const remote = !getProductBySlug(product.slug) || (!!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.some(item => item.slug === product.slug));
   const { slug, title } = product;
   const qty = useCart().find(line => line.product.slug === slug)?.qty ?? 0;
   const inCart = useCart().reduce((sum, line) => line.product.slug === slug ? sum + line.qty : sum, 0);

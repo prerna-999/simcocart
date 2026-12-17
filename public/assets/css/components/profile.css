@@ -274,3 +274,96 @@
     padding: 40px 22px 8px;
   }
 }
+
+.mobile-field {
+  display: flex;
+  align-items: center;
+  border: 1px solid #d5d7e0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mobile-field:focus-within,
+.otp-input:focus {
+  border-color: var(--color-5);
+}
+
+.mobile-field-code {
+  padding: 12px 13px;
+  border-right: 1px solid #d5d7e0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.mobile-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: none;
+  outline: none;
+  font-size: 14px;
+}
+
+.mobile-field svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 14px;
+  color: var(--text-color);
+}
+
+.mobile-form .login-btn:disabled {
+  background: #e9eaef;
+  color: #9a9ca8;
+  box-shadow: none;
+  opacity: 1;
+}
+
+.auth-legal {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-color);
+}
+
+.auth-legal a,
+.form-head p a {
+  color: var(--color-5);
+  text-decoration: none;
+}
+
+.mobile-form .switch-text {
+  margin-bottom: 24px;
+}
+
+.auth-link-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-5);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.otp-input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5d7e0;
+  border-radius: 10px;
+  outline: none;
+  text-align: center;
+  font-size: 20px;
+  letter-spacing: 10px;
+}
+
+.plain-input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d5d7e0;
+  border-radius: 10px;
+  outline: none;
+  font-size: 14px;
+}
+
+.plain-input:focus {
+  border-color: var(--color-5);
+}

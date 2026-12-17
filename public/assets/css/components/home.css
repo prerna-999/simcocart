@@ -271,13 +271,11 @@
   display: flex;
   gap: 20px;
   overflow-x: auto;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 4px;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  touch-action: pan-y;
+  overscroll-behavior-x: contain;
 }
 
 .shop-cat-track::-webkit-scrollbar {
@@ -289,7 +287,6 @@
   flex: 0 0 auto;
   width: 200px;
   aspect-ratio: 1 / 1;
-  scroll-snap-align: start;
   background: var(--bg-2);
   border-radius: 10px;
   padding: 10px 14px 12px;
@@ -444,8 +441,13 @@
 
 .brands-showcase__track {
   display: flex;
-  transition: transform 0.4s ease;
-  will-change: transform;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.brands-showcase__track::-webkit-scrollbar {
+  display: none;
 }
 
 .brand-card {
@@ -625,8 +627,13 @@
 
 .offers-showcase__track {
   display: flex;
-  transition: transform 0.4s ease;
-  will-change: transform;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.offers-showcase__track::-webkit-scrollbar {
+  display: none;
 }
 
 .offer-card-wrap {
@@ -888,3 +895,32 @@
     font-size: 14px;
   }
 }
+/* Auto carousels */
+.offer-card-wrap { flex: 0 0 25%; }
+.brand-card { flex: 0 0 16.6667%; min-width: 0; }
+.brand-card:first-child::before { display: block; }
+.shop-cat-track, .offers-showcase__track, .brands-showcase__track { user-select: none; }
+/* room for the card shadow inside the scroll area */
+.offers-showcase__track { padding-block: 8px 16px; margin-block: -8px -16px; }
+
+@media (max-width: 1023px) {
+  .offer-card-wrap { flex-basis: 50%; }
+  .brand-card { flex-basis: 33.3333%; }
+}
+
+@media (max-width: 639px) {
+  .offer-card-wrap { flex-basis: 100%; }
+  .brand-card { flex-basis: 50%; }
+}
+
+/* No arrows on phones and tablets (swipe instead) */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .shop-cat-nav-col,
+  .offers-showcase__controls,
+  .brands-showcase__controls { display: none !important; }
+  /* arrows are hidden, so the heading gets the full row */
+  .shop-cat-header > :first-child { flex: 1 0 100%; width: 100%; }
+}
+
+/* long brand names wrap when a logo fails to load */
+.brand-card__logo--text { white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }

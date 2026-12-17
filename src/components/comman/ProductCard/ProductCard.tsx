@@ -1,3 +1,6 @@
+import { getProductBySlug } from '@/data/allProducts';
+import { Heart } from 'lucide-react';
+import { useWishlist, toggleWishlist } from '@/components/hooks/useWishlist';
 import { productHref } from '@/lib/Header';
 import Link from 'next/link';
 import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
@@ -11,12 +14,18 @@ interface ProductCardProps {
 
 export default function ProductCard({ product, onAddToCart }: ProductCardProps) {
   const catalog = useHomeCatalog();
-  const remote = !!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.includes(product);
+  const remote = !getProductBySlug(product.slug) || (!!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.some(item => item.slug === product.slug));
   const { slug, title, category, price, rating, reviewCount, imageUrl, sellerName, mrp } = product;
+  const wished = useWishlist().some(item => item.slug === slug);
   const stars = Math.max(0, Math.min(5, Math.round(rating)));
 
   return (
     <article className="product-card">
+      <button type="button" className="product-card-wishlist" aria-pressed={wished}
+        aria-label={(wished ? 'Remove from wishlist: ' : 'Add to wishlist: ') + title}
+        onClick={() => toggleWishlist(product)}>
+        <Heart size={20} fill={wished ? 'currentColor' : 'none'} aria-hidden />
+      </button>
       <Link href={productHref(slug, remote)} className="product-card-link">
         <div className="product-card-image-wrap">
           {imageUrl && <img src={imageUrl} alt="" loading="lazy" className="product-card-image" />}

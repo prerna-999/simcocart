@@ -69,7 +69,6 @@ export const readUserName = (): string | null => {
   }
 };
 
-/* /search?q=...&category=... (empty values are skipped) */
 export const getSearchUrl = (q: string, category = "") => {
   const params = new URLSearchParams();
   if (q.trim()) params.set("q", q.trim());

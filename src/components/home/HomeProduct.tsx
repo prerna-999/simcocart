@@ -10,7 +10,7 @@ const HomeProduct = () => {
     </Container>
   );
   return (
-    <Container fluid>
+    <Container>
       <ProductListingLayout home title="Products For You" products={products} />
     </Container>
   );

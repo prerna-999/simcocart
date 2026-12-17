@@ -72,7 +72,8 @@ export default function CartPage() {
               <div className="cart-row"><span>Price ({count} {count === 1 ? 'item' : 'items'})</span><span>{money(mrpTotal)}</span></div>
               {saving > 0 && <div className="cart-row cart-saving"><span>Discount</span><span>−{money(saving)}</span></div>}
               <div className="cart-row cart-total" aria-live="polite"><span>Total</span><span>{money(total)}</span></div>
-              <Link href="/search" className="cart-shop">Continue shopping</Link>
+              <Link href="/checkout" className="cart-shop">Proceed to checkout</Link>
+              <Link href="/search" className="d-block text-center mt-3">Continue shopping</Link>
             </aside>
           </div>
         )}

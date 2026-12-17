@@ -15,18 +15,7 @@ const ProfilePage: NextPage = () => {
     );
   }
 
-  return (
-    <AuthProfile
-      onLogin={({ email }) => {
-        const username = email.split("@")[0].replace(/[._-]+/g, " ").trim();
-        setUserName(username.replace(/\b\w/g, letter => letter.toUpperCase()) || "Shopper");
-      }}
-      onSignup={({ fullName }) => {
-        if (!fullName.trim()) throw new Error("Enter your full name.");
-        setUserName(fullName.trim());
-      }}
-    />
-  );
+  return <AuthProfile />;
 };
 
 export default ProfilePage;

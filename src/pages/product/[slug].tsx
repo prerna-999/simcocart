@@ -1,12 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
-import { BadgePercent, ChevronDown, ChevronRight, Lock, MapPin, PackageCheck, RotateCcw, ShieldCheck, Trophy, Truck } from 'lucide-react';
-import OptionsModal, { getOptionGroups } from '@/components/comman/ProductCard/OptionsModal';
+import { ChevronDown, Heart, MapPin } from 'lucide-react';
+import ProductModules, { SizeChartLink } from '@/components/comman/ProductCard/ProductModules';
+import { getOptionGroups } from '@/components/comman/ProductCard/OptionsModal';
 import YouMayAlsoLike from '@/components/comman/ProductCard/Like';
 import { useDelivery } from '@/components/hooks/useDelivery';
+import { useWishlist, toggleWishlist } from '@/components/hooks/useWishlist';
 import { useCart } from '@/components/hooks/useHeaderState';
 import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
 import type { Product } from '@/components/hooks/useProductFilters';
@@ -41,67 +43,6 @@ const specificationKeys: [string, string][] = [
 ];
 
 const list = <T,>(value?: T[]) => (Array.isArray(value) ? value : []);
-
-const serviceIcons: [string, typeof Truck][] = [
-  ['return', RotateCcw], ['free', Truck], ['brand', Trophy], ['deliver', PackageCheck], ['secure', Lock],
-];
-
-function slideNext(node: HTMLDivElement | null) {
-  if (!node) return;
-  const atEnd = node.scrollLeft + node.clientWidth >= node.scrollWidth - 4;
-  node.scrollTo({ left: atEnd ? 0 : node.scrollLeft + 170, behavior: 'smooth' });
-}
-
-function ServiceRow({ services }: { services: string[] }) {
-  const track = useRef<HTMLDivElement>(null);
-  if (!services.length) return null;
-  return (
-    <div className="product-detail-service-slider">
-      <div className="product-detail-service-track" ref={track}>
-        {services.map(service => {
-          const Icon = serviceIcons.find(([key]) => service.toLowerCase().includes(key))?.[1] ?? ShieldCheck;
-          return (
-            <div key={service} className="product-detail-service-item">
-              <span className="product-detail-service-icon"><Icon size={22} strokeWidth={1.5} aria-hidden /></span>
-              {service}
-            </div>
-          );
-        })}
-      </div>
-      <button type="button" className="product-detail-service-arrow" aria-label="Next" onClick={() => slideNext(track.current)}>
-        <ChevronRight size={18} />
-      </button>
-    </div>
-  );
-}
-
-function OfferSlider({ offers }: { offers: { title: string; text: string; count?: number }[] }) {
-  const track = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState('');
-  if (!offers.length) return null;
-  return (
-    <div className="product-detail-offer-section">
-      <div className="product-detail-offer-heading"><BadgePercent size={24} aria-hidden /> Offers</div>
-      <div className="product-detail-offer-slider">
-        <div className="product-detail-offer-track" ref={track}>
-          {offers.map(({ title, text, count = 1 }) => (
-            <div key={title} className="product-detail-offer-card">
-              <strong>{title}</strong>
-              <span className={open === title ? undefined : 'product-detail-offer-clamp'}>{text}</span>
-              <button type="button" className="product-detail-offer-link" aria-expanded={open === title}
-                onClick={() => setOpen(open === title ? '' : title)}>
-                {count} {count === 1 ? 'offer' : 'offers'} <ChevronRight size={14} aria-hidden />
-              </button>
-            </div>
-          ))}
-        </div>
-        <button type="button" className="product-detail-offer-arrow product-detail-offer-next" aria-label="Next offers" onClick={() => slideNext(track.current)}>
-          <ChevronRight size={20} />
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function DemoDelivery() {
   const [now, setNow] = useState<Date>();
@@ -146,8 +87,7 @@ function ProductView({ product }: { product: DetailProduct }) {
   const delivery = useDelivery();
   const catalog = useHomeCatalog();
   const quantity = useCart().reduce((sum, line) => line.product.slug === slug ? sum + line.qty : sum, 0);
-  const [added, setAdded] = useState(false);
-  const [popup, setPopup] = useState<'cart' | 'buy' | null>(null);
+  const [addedOptions, setAddedOptions] = useState<string | null>(null);
   const colors = list(product.colors);
   const [color, setColor] = useState(0);
   const [hoverColor, setHoverColor] = useState<number | null>(null);
@@ -157,15 +97,14 @@ function ProductView({ product }: { product: DetailProduct }) {
   const [activeImage, setActiveImage] = useState(0);
   const mainImage = images[activeImage] ?? images[0];
   const [amount, setAmount] = useState(1);
-  const [wished, setWished] = useState(false);
-  useEffect(() => {
-    try { setWished(localStorage.getItem('simcocart_wish_' + slug) === '1'); } catch {}
-  }, [slug]);
-  const toggleWish = () => {
-    setWished(!wished);
-    try { localStorage.setItem('simcocart_wish_' + slug, wished ? '0' : '1'); } catch {}
-  };
-  const [selected, setSelected] = useState<Record<string, string>>({});
+  const wished = useWishlist().some(item => item.slug === slug);
+  const [selected, setSelected] = useState<Record<string, string>>(() =>
+    Object.fromEntries(list(product.variants).filter(group => list(group.options).length).map(group => [group.label, group.options[0]])));
+  const picked: Record<string, string> = { ...selected, ...(colors[color] ? { Colour: colors[color].name } : {}) };
+  const groups = getOptionGroups(product);
+  const ready = groups.every(group => group.options.includes(picked[group.label]));
+  const options = groups.map(group => group.label + ': ' + picked[group.label]).join(', ');
+  const added = addedOptions === options;
 
   const mrp = product.mrp ?? (product.discountPercent && product.discountPercent < 100
     ? Math.round(price / (1 - product.discountPercent / 100)) : undefined);
@@ -174,24 +113,19 @@ function ProductView({ product }: { product: DetailProduct }) {
     : specificationKeys.flatMap(([key, label]) =>
         product[key] ? [{ label, value: String(product[key]) }] : []);
 
-  const addToCart = (options = '') => {
-    const remote = !!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.some(item => item.slug === slug);
-    changeCart(slug, amount, remote ? catalog.products.find(item => item.slug === slug) : undefined, options);
-    setAdded(true);
+  const addToCart = () => {
+    if (!ready || !canAdd(product, quantity, amount)) return;
+    const remote = !getProductBySlug(slug) || (!!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.some(item => item.slug === slug));
+    changeCart(slug, amount, remote ? product : undefined, options);
+    setAddedOptions(options);
   };
-  const hasOptions = getOptionGroups(product).length > 0;
   const buyNow = () => {
-    if (!added && hasOptions) return setPopup('buy');
-    if (!added) addToCart();
+    if (!added) {
+      if (!ready || !canAdd(product, quantity, amount)) return;
+      addToCart();
+    }
     router.push('/cart');
   };
-  const confirmOptions = (options: string) => {
-    addToCart(options);
-    if (popup === 'buy') router.push('/cart');
-    setPopup(null);
-  };
-  // start the popup with what is already picked on the page
-  const picked = { ...selected, ...(colors[color] ? { Colour: colors[color].name } : {}) };
 
   return (
     <div className="product-detail-page">
@@ -217,6 +151,10 @@ function ProductView({ product }: { product: DetailProduct }) {
                 {mainImage
                   ? <img src={mainImage} style={{ filter: shownColor?.filter }} alt={title + (shownColor ? ' - ' + shownColor.name : '')} />
                   : <div className="product-detail-image-placeholder" />}
+                <button type="button" className="product-image-wish" aria-pressed={wished}
+                  aria-label={wished ? 'Remove from Wish List' : 'Add to Wish List'} onClick={() => toggleWishlist(product)}>
+                  <Heart size={20} fill={wished ? 'currentColor' : 'none'} aria-hidden />
+                </button>
               </div>
             </div>
 
@@ -237,8 +175,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                 )}
               </div>
               <p>Inclusive of all taxes</p>
-              <OfferSlider offers={list(product.offers)} />
-              <ServiceRow services={list(product.services)} />
+              <ProductModules />
               {colors.length > 0 && (
                 <div>
                   <p>Colour: <strong>{shownColor?.name}</strong></p>
@@ -249,7 +186,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                         onMouseEnter={() => { setHoverColor(index); setActiveImage(0); }}
                         onFocus={() => { setHoverColor(index); setActiveImage(0); }}
                         onBlur={() => setHoverColor(null)}
-                        onClick={() => { setColor(index); setActiveImage(0); }}>
+                        onClick={() => { setColor(index); setHoverColor(null); setActiveImage(0); }}>
                         <img src={list(item.images)[0] ?? imageUrl} alt="" style={{ filter: item.filter }} />
                       </button>
                     ))}
@@ -266,6 +203,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                       {option}
                     </button>
                   ))}
+                  {label === 'Size' && <SizeChartLink />}
                 </div>
               ))}
               <p className="product-detail-keep-banner">✓ Customers usually keep this item.</p>
@@ -294,7 +232,7 @@ function ProductView({ product }: { product: DetailProduct }) {
               <strong className="product-detail-stock-text">{canAdd(product, quantity) ? 'In stock' : 'Out of stock'}</strong>
               <label className="product-detail-quantity-label">
                 Quantity:
-                <select value={amount} onChange={event => setAmount(Number(event.target.value))}>
+                <select value={amount} onChange={event => { setAmount(Number(event.target.value)); setAddedOptions(null); }}>
                   {[1, 2, 3, 4, 5].map(number => <option key={number} value={number}>{number}</option>)}
                 </select>
               </label>
@@ -302,12 +240,12 @@ function ProductView({ product }: { product: DetailProduct }) {
                 <Link href="/cart" className="product-detail-pill-button product-detail-cart-pill">View Cart</Link>
               ) : (
                 <button type="button" className="product-detail-pill-button product-detail-cart-pill"
-                  disabled={!canAdd(product, quantity, amount)} onClick={() => hasOptions ? setPopup('cart') : addToCart()}>
+                  disabled={!ready || !canAdd(product, quantity, amount)} onClick={addToCart}>
                   Add to Cart
                 </button>
               )}
               <button type="button" className="product-detail-pill-button product-detail-buy-pill"
-                disabled={!added && !canAdd(product, quantity, amount)} onClick={buyNow}>
+                disabled={!added && (!ready || !canAdd(product, quantity, amount))} onClick={buyNow}>
                 Buy Now
               </button>
               <dl className="product-detail-seller-list">
@@ -324,11 +262,6 @@ function ProductView({ product }: { product: DetailProduct }) {
                 <dt>Payment</dt><dd>Secure transaction</dd>
                 <dt>Gift options</dt><dd>Available at checkout</dd>
               </dl>
-              <hr />
-              <button type="button" className="product-detail-pill-button product-detail-wish-pill"
-                aria-pressed={wished} onClick={toggleWish}>
-                {wished ? 'Added to Wish List' : 'Add to Wish List'}
-              </button>
             </aside>
           </div>
 
@@ -375,11 +308,6 @@ function ProductView({ product }: { product: DetailProduct }) {
               </div>
             </div>
           </section>
-        )}
-
-        {popup && (
-          <OptionsModal title={title} image={imageUrl} colors={colors} variants={list(product.variants)}
-            initial={picked} onHide={() => setPopup(null)} onConfirm={confirmOptions} />
         )}
 
         <YouMayAlsoLike currentProduct={product} allProducts={allProducts} />

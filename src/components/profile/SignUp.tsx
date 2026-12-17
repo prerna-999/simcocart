@@ -1,139 +1,112 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/router";
+import { sendOtp, OTP_MOBILE_KEY, OTP_NAME_KEY } from "@/lib/otp";
 
-export interface SignupFormValues {
-  fullName: string;
-  email: string;
-  password: string;
-  agreeTerms: boolean;
-}
+export default function SignupForm({ onLogin }: { onLogin: () => void }) {
+  const router = useRouter();
+  const [fullName, setFullName] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [email, setEmail] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const valid = fullName.trim() !== "" && /^[6-9]\d{9}$/.test(mobile) && agree;
 
-export interface SignupFormProps {
-  values: SignupFormValues;
-  onChange: (values: SignupFormValues) => void;
-  onSubmit: (values: SignupFormValues) => void;
-  loading?: boolean;
-  error?: string;
-}
-
-export default function SignupForm({
-  values,
-  onChange,
-  onSubmit,
-  loading,
-  error,
-}: SignupFormProps) {
-  const [showPassword, setShowPassword] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(values);
+    if (!valid) return;
+    setError("");
+    setLoading(true);
+    try {
+      await sendOtp(mobile);
+      sessionStorage.setItem(OTP_MOBILE_KEY, mobile);
+      sessionStorage.setItem(OTP_NAME_KEY, fullName.trim());
+      await router.push("/verify-otp");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send OTP. Try again.");
+      setLoading(false);
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form className="mobile-form" onSubmit={handleSubmit}>
       <div className="form-head">
-        <h2>Create your account</h2>
-        <p>Join 10K+ shoppers getting fresh deals daily.</p>
+        <h2>Create account</h2>
       </div>
 
-      {error && <div className="auth-error">{error}</div>}
+      {error && <div className="auth-error" role="alert">{error}</div>}
 
       <div className="field-group">
         <label htmlFor="signup-name">Full name</label>
-        <div className="field-box">
-          <svg className="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-          </svg>
+        <input
+          id="signup-name"
+          className="plain-input"
+          type="text"
+          autoComplete="name"
+          placeholder="John Doe"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+        />
+      </div>
+
+      <div className="field-group">
+        <label htmlFor="signup-mobile">Mobile number</label>
+        <div className="mobile-field">
+          <span className="mobile-field-code">+91</span>
           <input
-            id="signup-name"
-            type="text"
-            required
-            placeholder="Your full name"
-            value={values.fullName}
-            onChange={(e) =>
-              onChange({ ...values, fullName: e.target.value })
-            }
+            id="signup-mobile"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder="10-digit number"
+            value={mobile}
+            onChange={(e) => {
+              let digits = e.target.value.replace(/\D/g, "");
+              if (digits.length > 10) digits = digits.replace(/^(91|0)/, "");
+              setMobile(digits.slice(0, 10));
+            }}
           />
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <rect x="6" y="2" width="12" height="20" rx="2" />
+            <path d="M11 18h2" />
+          </svg>
         </div>
       </div>
 
       <div className="field-group">
-        <label htmlFor="signup-email">Email address</label>
-        <div className="field-box">
-          <svg className="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="2" y="4" width="20" height="16" rx="2" />
-            <path d="M2 6l10 7 10-7" />
-          </svg>
-          <input
-            id="signup-email"
-            type="email"
-            required
-            placeholder="you@example.com"
-            value={values.email}
-            onChange={(e) => onChange({ ...values, email: e.target.value })}
-          />
-        </div>
+        <label htmlFor="signup-email">Email (optional)</label>
+        <input
+          id="signup-email"
+          className="plain-input"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
       </div>
 
-      <div className="field-group">
-        <label htmlFor="signup-password">Password</label>
-        <div className="field-box">
-          <svg className="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <rect x="4" y="10" width="16" height="10" rx="2" />
-            <path d="M8 10V7a4 4 0 018 0v3" />
-          </svg>
-          <input
-            id="signup-password"
-            type={showPassword ? "text" : "password"}
-            required
-            minLength={8}
-            placeholder="Create a password"
-            value={values.password}
-            onChange={(e) =>
-              onChange({ ...values, password: e.target.value })
-            }
-          />
-          <button
-            type="button"
-            className="toggle-eye"
-            onClick={() => setShowPassword((p) => !p)}
-            aria-label="Toggle password visibility"
-          >
-            {showPassword ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M17.94 17.94A10.94 10.94 0 0112 19c-7 0-11-7-11-7a20.3 20.3 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 7 11 7a20.29 20.29 0 01-3.34 4.36M14.12 14.12a3 3 0 11-4.24-4.24" />
-                <path d="M1 1l22 22" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            )}
-          </button>
-        </div>
-      </div>
-
-      <div className="row-between" style={{ marginTop: 2 }}>
+      <div className="row-between">
         <label className="remember">
-          <input
-            type="checkbox"
-            required
-            checked={values.agreeTerms}
-            onChange={(e) =>
-              onChange({ ...values, agreeTerms: e.target.checked })
-            }
-          />
-          I agree to <a href="/terms">Terms &amp; Privacy</a>
+          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <span>
+            I agree to the <Link href="/terms-and-conditions">Terms</Link> and{" "}
+            <Link href="/privacy-policy">Privacy Policy</Link>
+          </span>
         </label>
       </div>
 
-      <button type="submit" className="login-btn" disabled={loading}>
-        {loading ? "Creating account..." : "Create account"}
+      <button type="submit" className="login-btn" disabled={!valid || loading}>
+        {loading ? "Sending OTP..." : "Confirm"}
       </button>
+
+      <p className="switch-text">
+        Already a member?{" "}
+        <button type="button" className="auth-link-btn" onClick={onLogin}>Login</button>
+      </p>
     </form>
   );
 }
