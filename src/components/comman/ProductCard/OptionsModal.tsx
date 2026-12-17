@@ -20,13 +20,14 @@ interface Props {
   groups: VariantGroup[];
   cart: { options: string; qty: number }[]; // lines of this product already in the cart
   onHide: () => void;
+  another?: boolean; // opened from the cart
   onConfirm: (options: string, quantity: number, line: LineOverride) => void;
 }
 
 const money = (n: number) => '₹' + n.toLocaleString('en-IN');
 
 // Mount this only while the popup is open, so the selection starts fresh each time
-export default function OptionsModal({ product, groups, cart, onHide, onConfirm }: Props) {
+export default function OptionsModal({ product, groups, cart, onHide, onConfirm, another }: Props) {
   const [selected, setSelected] = useState<Record<string, string>>(() => Object.fromEntries(groups.flatMap(g => {
     const own = [product.color, product.ram, product.storage].map(v => String(v).replace(/(\d)GB/, '$1 GB'));
     const match = g.options.find(o => own.includes(o.value)) ?? (g.options.length === 1 ? g.options[0] : undefined);
@@ -55,10 +56,13 @@ export default function OptionsModal({ product, groups, cart, onHide, onConfirm 
   return (
     <Modal show onHide={onHide} centered scrollable fullscreen="sm-down" className="card-options-modal">
       <Modal.Header closeButton>
-        <Modal.Title as="h2" className="card-options-title">{product.title}</Modal.Title>
+        <div>
+          <Modal.Title as="h2" className="card-options-title">{another ? 'Add another size / color' : product.title}</Modal.Title>
+          {another && <p className="card-options-sub">{product.title}</p>}
+        </div>
       </Modal.Header>
       <Modal.Body>
-        <div className="card-options-summary">
+        {!another && <div className="card-options-summary">
           {image && <img src={image} alt={product.title} />}
           <div>
             <strong className="card-options-price">{money(price)}</strong>
@@ -70,7 +74,7 @@ export default function OptionsModal({ product, groups, cart, onHide, onConfirm 
               {!left ? 'Out of stock' : left <= 5 ? `Only ${left} left` : 'In stock'}
             </p>
           </div>
-        </div>
+        </div>}
 
         {groups.map(g => (
           <div key={g.label} className="card-options-group">
@@ -82,24 +86,26 @@ export default function OptionsModal({ product, groups, cart, onHide, onConfirm 
                   onClick={() => { setSelected(s => ({ ...s, [g.label]: o.value })); setQuantity(1); }}>
                   {o.swatch && <span className="card-options-swatch" style={{ background: o.swatch }} />}
                   {o.value}
+                  {another && cart.map(line => line.options.split(', ').includes(g.label + ': ' + o.value) ? line.qty : 0).reduce((a, b) => a + b, 0) > 0 &&
+                    <small className="card-options-incart">In cart · {cart.reduce((a, line) => a + (line.options.split(', ').includes(g.label + ': ' + o.value) ? line.qty : 0), 0)}</small>}
                 </button>
               ))}
             </div>
           </div>
         ))}
 
-        <div className="card-options-group card-options-qty">
+        {!another && <div className="card-options-group card-options-qty">
           <span>Quantity</span>
           <button type="button" aria-label="Decrease quantity" disabled={qty <= 1} onClick={() => setQuantity(qty - 1)}><Minus size={16} /></button>
           <output>{qty}</output>
           <button type="button" aria-label="Increase quantity" disabled={qty >= left} onClick={() => setQuantity(qty + 1)}><Plus size={16} /></button>
-        </div>
+        </div>}
       </Modal.Body>
       <Modal.Footer>
         <button type="button" className="product-card-add-btn card-options-submit" disabled={!!missing.length || !left}
           onClick={() => onConfirm(options, qty, { price, mrp, imageUrl: image, variantStock })}>
           <ShoppingCart size={16} aria-hidden />
-          {missing.length ? 'Select ' + missing.join(', ') : `Add to Cart · ${money(price * qty)}`}
+          {missing.length ? 'Select ' + missing.join(', ') : another ? 'Add to Cart' : `Add to Cart · ${money(price * qty)}`}
         </button>
       </Modal.Footer>
     </Modal>

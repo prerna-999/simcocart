@@ -1,79 +1,133 @@
+import { useState } from 'react';
 import Link from 'next/link';
 import { Container } from 'react-bootstrap';
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
+import { Heart, Plus, X } from 'lucide-react';
 import { useCart } from '@/components/hooks/useHeaderState';
-import { canAdd, changeCart, productHref } from '@/lib/Header';
-
-const money = (value: number) => '₹' + value.toLocaleString('en-IN');
+import { toggleWishlist, useWishlist } from '@/components/hooks/useWishlist';
+import { CART_KEY, canAdd, changeCart, productHref } from '@/lib/Header';
+import OptionsModal from '@/components/comman/ProductCard/OptionsModal';
+import { getProductBySlug } from '@/data/allProducts';
+import { getVariantGroups } from '@/data/productOptions';
+import { money } from '@/lib/orders';
 
 export default function CartPage() {
   const cart = useCart();
-  const count = cart.reduce((sum, { qty }) => sum + qty, 0);
-  const total = cart.reduce((sum, { product, qty }) => sum + product.price * qty, 0);
-  const mrpTotal = cart.reduce((sum, { product, qty }) => sum + Math.max(product.mrp ?? product.price, product.price) * qty, 0);
-  const saving = mrpTotal - total;
+  const wishlist = useWishlist();
+  const count = cart.reduce((s, l) => s + l.qty, 0);
+  const total = cart.reduce((s, l) => s + l.product.price * l.qty, 0);
+  const mrp = cart.reduce((s, l) => s + Math.max(l.product.mrp ?? 0, l.product.price) * l.qty, 0);
+  const [adding, setAdding] = useState<{ slug: string; options: string } | null>(null);
+  const clear = () => {
+    localStorage.removeItem(CART_KEY);
+    window.dispatchEvent(new Event('cart-updated'));
+  };
 
   return (
     <div className="cart-page">
       <Container>
-        <h1 className="cart-title">
-          Your cart{count > 0 && <span>({count} {count === 1 ? 'item' : 'items'})</span>}
-        </h1>
-
         {!cart.length ? (
-          <div className="cart-card cart-empty">
-            <ShoppingCart size={48} strokeWidth={1.2} aria-hidden />
-            <p className="mt-3 mb-0">Your cart is empty.</p>
-            <Link href="/search" className="cart-shop">Start shopping</Link>
+          <div className="cart-empty d-flex flex-column align-items-center text-center">
+            <svg className="cart-art d-block mx-auto" width="260" height="184" viewBox="0 0 240 170" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path className="cart-art-fill" d="M80 62V34h34v28M118 62V46h32v16" />
+              <path d="M30 40h24l22 82h96M61 62h127l-14 44H73" />
+              <circle cx="88" cy="140" r="9" /><circle cx="160" cy="140" r="9" />
+              <path d="M104 80v2M142 80v2M112 98q11-10 22 0M10 156h220" />
+            </svg>
+            <h1>Your cart is empty.</h1>
+            <p>Looks like you haven&apos;t added anything yet. Explore our latest styles.</p>
+            <Link href="/search" className="cart-shop">Continue Shopping</Link>
           </div>
         ) : (
           <div className="cart-layout">
-            <ul className="cart-card cart-items">
+            <div>
+              <div className="cart-head">
+                <h1>{count} {count === 1 ? 'item' : 'items'}</h1>
+                <button type="button" className="cart-link" onClick={clear}>Clear cart</button>
+              </div>
               {cart.map(({ product, qty, remote, options }) => {
-                const inCart = cart.reduce((sum, line) => line.product.slug === product.slug ? sum + line.qty : sum, 0);
-                const { slug, title, price, mrp, imageUrl, sellerName } = product;
+                const { slug, title, price, imageUrl } = product;
+                const was = product.mrp ?? price;
                 const href = productHref(slug, remote);
+                const remove = () => changeCart(slug, -qty, undefined, options);
+                const inCart = cart.reduce((s, l) => l.product.slug === slug ? s + l.qty : s, 0);
+                const base = remote ? product : getProductBySlug(slug) ?? product;
+                const groups = getVariantGroups(base, !remote);
+                const chosen: Record<string, string> = Object.fromEntries(options.split(', ').filter(Boolean).map(x => x.split(': ')));
+                const current = remote ? product : undefined;
+                // Changing a dropdown swaps this line to the new variant
+                const swap = (label: string, value: string) => {
+                  const next = { ...chosen, [label]: value };
+                  const picks = groups.flatMap(g => g.options.filter(o => o.value === next[g.label]));
+                  const extra = picks.reduce((s, o) => s + (o.price ?? 0), 0);
+                  const stocks = picks.flatMap(o => o.stock === undefined ? [] : [o.stock]);
+                  const variantStock = stocks.length ? Math.min(...stocks) : undefined;
+                  const text = groups.filter(g => next[g.label]).map(g => g.label + ': ' + next[g.label]).join(', ');
+                  const room = (variantStock ?? Infinity) - (cart.find(l => l.product.slug === slug && l.options === text)?.qty ?? 0);
+                  if (room < 1) return;
+                  remove();
+                  changeCart(slug, Math.min(qty, room), current, text, {
+                    price: base.price + extra, mrp: base.mrp ? base.mrp + extra : undefined,
+                    imageUrl: picks.find(o => o.image)?.image ?? base.imageUrl, variantStock,
+                  });
+                };
+                const most = Math.max(qty, Math.min(10, qty + (product.stock === undefined ? 10 : product.stock - inCart)));
                 return (
-                  <li key={slug + options} className="cart-item">
-                    <Link href={href} className="cart-image" aria-label={title}>
-                      {imageUrl ? <img src={imageUrl} alt="" /> : <ShoppingCart size={24} aria-hidden />}
-                    </Link>
+                  <div key={slug + options} className="cart-item">
+                    <Link href={href} className="cart-image">{imageUrl && <img src={imageUrl} alt={title} />}</Link>
                     <div className="cart-info">
                       <Link href={href} className="cart-name">{title}</Link>
-                      {options && <span className="cart-muted">{options}</span>}
-                      {sellerName && <span className="cart-muted">Sold by {sellerName}</span>}
-                      <span className="cart-muted">
-                        {money(price)} each {mrp !== undefined && mrp > price && <del>{money(mrp)}</del>}
-                      </span>
+                      <div>
+                        <strong>{money(price)}</strong>{' '}
+                        {was > price && <><del>{money(was)}</del> <b>{Math.round((1 - price / was) * 100)}% OFF</b></>}
+                      </div>
+                      <div className="cart-selects">
+                        {groups.map(g => (
+                          <label key={g.label}>{g.label}:
+                            <select value={chosen[g.label] ?? ''} onChange={e => swap(g.label, e.target.value)}>
+                              {!chosen[g.label] && <option value="" disabled>Select</option>}
+                              {g.options.map(o => <option key={o.value} value={o.value} disabled={o.stock === 0}>{o.value}</option>)}
+                            </select>
+                          </label>
+                        ))}
+                        <label>Qty:
+                          <select value={qty} onChange={e => changeCart(slug, Number(e.target.value) - qty, current, options)}>
+                            {Array.from({ length: most }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+                          </select>
+                        </label>
+                      </div>
                       <div className="cart-controls">
-                        <div className="cart-stepper">
-                          <button type="button" aria-label={'Decrease ' + title} onClick={() => changeCart(slug, -1, undefined, options)}>
-                            <Minus size={16} aria-hidden />
-                          </button>
-                          <span aria-live="polite">{qty}</span>
-                          <button type="button" aria-label={'Increase ' + title} disabled={!canAdd(product, inCart)}
-                            onClick={() => changeCart(slug, 1, remote ? product : undefined, options)}>
-                            <Plus size={16} aria-hidden />
-                          </button>
-                        </div>
-                        <button type="button" className="cart-remove" aria-label={'Remove ' + title} onClick={() => changeCart(slug, -qty, undefined, options)}>
-                          <Trash2 size={15} aria-hidden /> Remove
-                        </button>
+                        <button type="button" className="cart-link" onClick={() => {
+                          if (!wishlist.some(p => p.slug === slug)) toggleWishlist(product);
+                          remove();
+                        }}><Heart size={14} /> Move to Wishlist</button>
+                        {groups.length > 0 && <button type="button" className="cart-link cart-another" disabled={!canAdd(product, inCart)}
+                          onClick={() => setAdding({ slug, options })}><Plus size={14} /> Add another</button>}
                       </div>
                     </div>
-                    <strong className="cart-line-total">{money(price * qty)}</strong>
-                  </li>
+                    <div className="cart-end">
+                      <button type="button" className="cart-link" aria-label={'Remove ' + title} onClick={remove}><X size={18} /></button>
+                      <strong>{money(price * qty)}</strong>
+                    </div>
+                    {adding?.slug === slug && adding.options === options && (
+                      <OptionsModal another product={base} groups={groups} cart={cart.filter(l => l.product.slug === slug)}
+                        onHide={() => setAdding(null)}
+                        onConfirm={(text, n, line) => { changeCart(slug, n, current, text, line); setAdding(null); }} />
+                    )}
+                  </div>
                 );
               })}
-            </ul>
-
+              <Link href="/search" className="cart-continue">← Continue Shopping</Link>
+            </div>
             <aside className="cart-card cart-summary">
-              <h2>Order summary</h2>
-              <div className="cart-row"><span>Price ({count} {count === 1 ? 'item' : 'items'})</span><span>{money(mrpTotal)}</span></div>
-              {saving > 0 && <div className="cart-row cart-saving"><span>Discount</span><span>−{money(saving)}</span></div>}
-              <div className="cart-row cart-total" aria-live="polite"><span>Total</span><span>{money(total)}</span></div>
-              <Link href="/checkout" className="cart-shop">Proceed to checkout</Link>
-              <Link href="/search" className="d-block text-center mt-3">Continue shopping</Link>
+              <h2>Price Details</h2>
+              <div className="cart-row"><span>Total MRP ({count} {count === 1 ? 'item' : 'items'})</span><span>{money(mrp)}</span></div>
+              <div className="cart-row"><span>Discount on MRP</span><span className="cart-save">− {money(mrp - total)}</span></div>
+              <div className="cart-row"><span>Shipping</span><span>Calculated at checkout</span></div>
+              <div className="cart-row cart-total"><span>Total Amount</span><span>{money(total)}</span></div>
+              <p>{total < 999 ? `Add ${money(999 - total)} more for free shipping on prepaid orders.` : 'Free shipping on prepaid orders.'}</p>
+              {mrp > total && <p className="cart-save">You&apos;ll save {money(mrp - total)} on this order.</p>}
+              <p>Inclusive of all taxes.</p>
+              <Link href="/checkout" className="cart-shop w-100">Place Order</Link>
             </aside>
           </div>
         )}

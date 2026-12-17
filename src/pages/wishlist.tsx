@@ -1,38 +1,29 @@
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Col, Container, Row } from 'react-bootstrap';
-import FavPage from '@/components/favorites';
 import ProductCard from '@/components/comman/ProductCard/ProductCard';
-import { allProducts } from '@/data/allProducts';
-import type { Product } from '@/components/hooks/useProductFilters';
-
-const key = (slug: string) => 'simcocart_wish_' + slug;
+import { useWishlist } from '@/components/hooks/useWishlist';
 
 export default function WishlistPage() {
-  const [items, setItems] = useState<Product[]>();
-  useEffect(() => {
-    try { setItems(allProducts.filter(p => localStorage.getItem(key(p.slug)) === '1')); }
-    catch { setItems([]); }
-  }, []);
-  const remove = (slug: string) => {
-    localStorage.removeItem(key(slug));
-    setItems(list => list?.filter(p => p.slug !== slug));
-  };
+  const items = useWishlist();
+
+  if (!items.length) return (
+    <Container className="wish-empty d-flex flex-column align-items-center text-center">
+      <svg className="wish-art d-block mx-auto" width="260" height="184" viewBox="0 0 240 170" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path className="wish-heart" d="M120 148C55 108 42 70 62 48c18-19 46-13 58 9 12-22 40-28 58-9 20 22 7 60-58 100z" />
+        <path className="wish-face" d="M98 80v4M142 80v4M108 108q12-11 24 0" />
+        <path d="M30 156h180M40 50l-14-8M200 50l14-8" />
+      </svg>
+      <h1 className="wish-title">Your wishlist is lonely and looking for love.</h1>
+      <p>Add products to your wishlist, review them anytime and easily move them to cart.</p>
+      <Link href="/search" className="wish-shop">Continue Shopping</Link>
+    </Container>
+  );
 
   return (
-    <>
-      <FavPage />
-      <Container className="py-4">
-        {items && !items.length && <p>Your wishlist is empty. <Link href="/search">Browse products</Link></p>}
-        <Row className="g-3">
-          {items?.map(product => (
-            <Col xs={6} md={4} lg={3} key={product.slug} className="d-flex flex-column">
-              <ProductCard product={product} />
-              <button type="button" className="btn btn-link" onClick={() => remove(product.slug)}>Remove</button>
-            </Col>
-          ))}
-        </Row>
-      </Container>
-    </>
+    <Container className="wish-page catalog-section catalog-listing">
+      <Row xs={1} sm={2} lg={3} xl={4} className="g-3">
+        {items.map(product => <Col key={product.slug}><ProductCard product={product} /></Col>)}
+      </Row>
+    </Container>
   );
 }

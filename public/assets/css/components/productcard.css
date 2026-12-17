@@ -406,12 +406,8 @@ a.product-card-view-cart:hover {
   cursor: pointer;
 }
 .product-card-wishlist[aria-pressed="true"],
-.product-card-wishlist:hover { color: var(--primary-color); border-color: var(--primary-color); }
-.product-card-wishlist:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.wishlist-products { padding-top: 32px; padding-bottom: 32px; }
-.wishlist-products h2 { margin-bottom: 20px; }
-.wishlist-empty { text-align: center; padding: 32px 12px; color: var(--text-color); }
-.wishlist-empty .product-card-add-btn { display: inline-flex; width: auto; text-decoration: none; }
+.product-card-wishlist:hover { color: red; border-color:red; }
+.product-card-wishlist:focus-visible { outline: 2px solid red; outline-offset: 2px; }
 
 /* Add to Cart popup */
 .card-options-modal { font-family: var(--font-family); }

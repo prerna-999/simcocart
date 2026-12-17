@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
 import ProductListingLayout from '@/components/comman/ProductCard/ProductListingLayout';
@@ -26,10 +27,13 @@ export default function SearchPage() {
   const title = (q ? 'Results for “' + q + '”' : heading) + (category ? ' in ' + category.replaceAll('-', ' ') : '');
 
   return (
-    <Container className="py-3">
+    <Container className="category-page">
+      <nav className="category-breadcrumb" aria-label="Breadcrumb">
+        <Link href="/">Home</Link> / <span>Search</span>
+      </nav>
       {loading ? <p role="status">Loading products…</p> : error ?
         <p role="alert">Could not load the full catalog. Please refresh to try again.</p> :
-        <ProductListingLayout key={JSON.stringify([q, category, seller, popular])} title={title} products={products} search />}
+        <ProductListingLayout key={JSON.stringify([q, category, seller, popular])} home title={title} products={products} />}
     </Container>
   );
 }
