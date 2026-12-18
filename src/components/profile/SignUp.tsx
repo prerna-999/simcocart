@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { safeNext } from "@/lib/redirect";
 import { useRouter } from "next/router";
 import { sendOtp, OTP_MOBILE_KEY, OTP_NAME_KEY } from "@/lib/otp";
 
@@ -24,7 +25,7 @@ export default function SignupForm({ onLogin }: { onLogin: () => void }) {
       await sendOtp(mobile);
       sessionStorage.setItem(OTP_MOBILE_KEY, mobile);
       sessionStorage.setItem(OTP_NAME_KEY, fullName.trim());
-      await router.push("/verify-otp");
+      await router.push({ pathname: "/verify-otp", query: { next: safeNext(router.query.next) || "" } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send OTP. Try again.");
       setLoading(false);

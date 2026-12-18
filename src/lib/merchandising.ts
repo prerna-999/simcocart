@@ -50,6 +50,16 @@ export interface SpeedOption {
   sameDay?: boolean;
 }
 
+/**
+ * Delivery speed choices used when the catalog settings (settings.speeds) are missing or empty.
+ * Same rules as the API: underMinutes is "strictly under", sameDay needs delivery.sameDay.
+ */
+export const DEFAULT_SPEEDS: SpeedOption[] = [
+  { id: 'under-30', label: 'Under 30 min', underMinutes: 30 },
+  { id: 'under-60', label: 'Under 1 hour', underMinutes: 60 },
+  { id: 'same-day', label: 'Same day', sameDay: true },
+];
+
 export type SectionKey = 'seasonal' | 'fastest' | 'sellers' | 'trending';
 export interface SectionSettings extends Placement {
   title?: string;
@@ -122,6 +132,31 @@ export function trending(products: Product[]) {
     .sort((a, b) => (a.trending?.order ?? 0) - (b.trending?.order ?? 0));
 }
 
+export const popularityScore = (p: Product) => p.popularity ?? p.reviewCount ?? p.rating;
+
+export function byPopularity(a: Product, b: Product) {
+  return popularityScore(b) - popularityScore(a);
+}
+
+const addedAt = (p: Product) => {
+  const time = typeof p.createdAt === 'string' ? Date.parse(p.createdAt) : NaN;
+  return Number.isNaN(time) ? -Infinity : time;
+};
+
+// Newest first; products with no valid createdAt go last.
+export function newest(a: Product, b: Product) {
+  const x = addedAt(a), y = addedAt(b);
+  return x === y ? 0 : y > x ? 1 : -1;
+}
+
+export const bestSellers = (products: Product[]) => [...products].sort(byPopularity);
+export const newReleases = (products: Product[]) => [...products].sort(newest);
+
+export const speedOptions = (settings: Merchandising) => (settings.speeds?.length ? settings.speeds : DEFAULT_SPEEDS);
+
+// Smallest delivery.minutes first; products without an estimate go last (and keep their order).
 export function fastest(a: Product, b: Product) {
-  return (a.delivery?.minutes ?? Infinity) - (b.delivery?.minutes ?? Infinity);
+  const x = a.delivery?.minutes, y = b.delivery?.minutes;
+  if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+  return x - y;
 }

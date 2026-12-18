@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { safeNext } from "@/lib/redirect";
 import { useRouter } from "next/router";
 import { sendOtp, OTP_MOBILE_KEY, OTP_NAME_KEY, REMEMBER_MOBILE_KEY } from "@/lib/otp";
 
@@ -32,7 +33,7 @@ export default function LoginForm({ onRegister }: { onRegister: () => void }) {
       else localStorage.removeItem(REMEMBER_MOBILE_KEY);
       sessionStorage.setItem(OTP_MOBILE_KEY, mobile);
       sessionStorage.removeItem(OTP_NAME_KEY);
-      await router.push("/verify-otp");
+      await router.push({ pathname: "/verify-otp", query: { next: safeNext(router.query.next) || "" } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send OTP. Try again.");
       setLoading(false);

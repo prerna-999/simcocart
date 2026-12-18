@@ -5,6 +5,7 @@ import "../../public/assets/css/themes/_index.css";
 import 'bootstrap/dist/css/bootstrap.min.css';
 import "../../public/assets/css/components/category.css";
 import "../../public/assets/css/components/cart.css";
+import "../../public/assets/css/components/orders.css";
 import { CartContext, useCartState } from "@/components/hooks/useHeaderState";
 import { CatalogContext, useCatalogState } from "@/components/hooks/useHomeCatalog";
 import Header from "@/layout/TopBar";

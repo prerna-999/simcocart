@@ -10,9 +10,10 @@ import CartControl from './CartControl';
 interface ProductCardProps {
   product: Product;
   onAddToCart?: (product: Product) => void;
+  rank?: number; // optional ranking badge (Best Sellers)
 }
 
-export default function ProductCard({ product, onAddToCart }: ProductCardProps) {
+export default function ProductCard({ product, onAddToCart, rank }: ProductCardProps) {
   const catalog = useHomeCatalog();
   const remote = !getProductBySlug(product.slug) || (!!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() && catalog.products.some(item => item.slug === product.slug));
   const { slug, title, category, price, rating, reviewCount, imageUrl, sellerName, mrp } = product;
@@ -21,6 +22,9 @@ export default function ProductCard({ product, onAddToCart }: ProductCardProps) 
 
   return (
     <article className="product-card">
+      {rank != null && (
+        <span className="product-card-rank"><span className="visually-hidden">Best seller rank </span>#{rank}</span>
+      )}
       <button type="button" className="product-card-wishlist" aria-pressed={wished}
         aria-label={(wished ? 'Remove from wishlist: ' : 'Add to wishlist: ') + title}
         onClick={() => toggleWishlist(product)}>

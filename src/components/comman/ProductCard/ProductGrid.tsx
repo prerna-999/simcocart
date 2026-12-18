@@ -5,9 +5,10 @@ import ProductCard from '@/components/comman/ProductCard/ProductCard';
 interface ProductGridProps {
   products: Product[];
   onAddToCart?: (product: Product) => void;
+  ranks?: Record<string, number>;
 }
 
-export default function ProductGrid({ products, onAddToCart }: ProductGridProps) {
+export default function ProductGrid({ products, onAddToCart, ranks }: ProductGridProps) {
   if (products.length === 0) {
     return (
       <div className="product-grid-empty">
@@ -23,6 +24,7 @@ export default function ProductGrid({ products, onAddToCart }: ProductGridProps)
           key={product.slug}
           product={product}
           onAddToCart={onAddToCart}
+          rank={ranks?.[product.slug]}
         />
       ))}
     </div>

@@ -1,82 +1,231 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Container, Form, ProgressBar } from 'react-bootstrap';
-import { money, readOrders, saveOrder, stepOf, STEPS, type Order } from '@/lib/orders';
+import { useRouter } from 'next/router';
+import { Container, ProgressBar } from 'react-bootstrap';
+import {
+  money,
+  orderStatus,
+  isFastest,
+  estimatedDelivery,
+  stepOf,
+  type Order,
+} from '@/lib/orders';
+import { StatusBadge, FastestBadge } from '@/components/orders/OrderBadges';
+import { useOrdersData } from '@/components/hooks/useOrder';
 
-function invoice(o: Order) {
-  const gst = o.total - o.total / 1.18;
-  const text = [
-    'SIMCOCART - SAMPLE INVOICE (not a valid tax invoice)', 'Order: ' + o.id,
-    'Date: ' + new Date(o.at).toLocaleDateString('en-IN'),
-    'Bill to: ' + Object.values(o.address).join(', '), '',
-    ...o.items.map(i => `${i.title} x ${i.qty} = Rs. ${i.price * i.qty}`), '',
-    'Taxable value: Rs. ' + (o.total - gst).toFixed(2),
-    'GST included (assumed 18%): Rs. ' + gst.toFixed(2), 'Total: Rs. ' + o.total,
-  ].join('\n');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  link.download = 'invoice-' + o.id + '.txt';
-  link.click();
-  URL.revokeObjectURL(link.href);
-}
+const chips = ['all', 'active', 'delivered', 'returns', 'fastest'];
+
+const matches = (o: Order, s: string) =>
+  s === 'all' ||
+  (s === 'active' &&
+    ['placed', 'shipped', 'out_for_delivery'].includes(orderStatus(o))) ||
+  (s === 'delivered' && orderStatus(o) === 'delivered') ||
+  (s === 'returns' && orderStatus(o) === 'return_requested') ||
+  (s === 'fastest' && isFastest(o));
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>();
-  useEffect(() => {
-    const sync = () => setOrders(readOrders());
-    sync();
-    const timer = setInterval(sync, 5000);
-    return () => clearInterval(timer);
-  }, []);
+  const router = useRouter();
+  const orders = useOrdersData('/orders');
+  const [text, setText] = useState('');
+  const [limit, setLimit] = useState(10);
 
-  const update = (order: Order) => { saveOrder(order); setOrders(readOrders()); };
-  const submit = (event: FormEvent<HTMLFormElement>, apply: (data: FormData) => Order) => {
-    event.preventDefault();
-    update(apply(new FormData(event.currentTarget)));
+  const get = (k: string, allowed?: string[]) => {
+    const v = router.query[k];
+    return typeof v === 'string' && (!allowed || allowed.includes(v)) ? v : '';
   };
 
-  if (!orders) return null;
+  const q = get('q'),
+    status = get('status', chips) || 'all',
+    range = get('range', ['30d', '6m', 'year']),
+    sort = get('sort', ['oldest', 'highest']);
+
+  function change(key: string, value: string) {
+    const query = { ...router.query };
+    if (value && value !== 'all') query[key] = value;
+    else delete query[key];
+    void router.replace({ pathname: '/orders', query }, undefined, {
+      shallow: true,
+    });
+    setLimit(10);
+  }
+
+  useEffect(() => {
+    if (router.isReady) setText(q);
+  }, [router.isReady, q]);
+
+  useEffect(() => {
+    if (!router.isReady || text === q) return;
+    const timer = setTimeout(() => change('q', text), 200);
+    return () => clearTimeout(timer);
+  }, [text, q, router.isReady]);
+
+  if (!orders || !router.isReady) return null;
+
+  const cutoff = new Date();
+  if (range === '30d') cutoff.setDate(cutoff.getDate() - 30);
+  else if (range === '6m') cutoff.setMonth(cutoff.getMonth() - 6);
+  else if (range === 'year')
+    cutoff.setMonth(0, 1), cutoff.setHours(0, 0, 0, 0);
+
+  const filtered = orders
+    .filter(
+      (o) =>
+        matches(o, status) &&
+        (!range || o.at >= cutoff.getTime()) &&
+        q
+          .toLowerCase()
+          .split(/\s+/)
+          .every((t) =>
+            (o.id + ' ' + o.items.map((i) => i.title).join(' '))
+              .toLowerCase()
+              .includes(t),
+          ),
+    )
+    .sort((a, b) =>
+      sort === 'oldest'
+        ? a.at - b.at
+        : sort === 'highest'
+          ? b.total - a.total
+          : b.at - a.at,
+    );
+
+  const clear = () => {
+    setText('');
+    setLimit(10);
+    void router.replace('/orders', undefined, { shallow: true });
+  };
+
   return (
-    <Container className="py-4">
+    <Container className="cart-page orders-page">
       <h1 className="cart-title">Your orders</h1>
-      {!orders.length && <p>No orders yet. <Link href="/search">Start shopping</Link></p>}
-      {orders.map(order => {
-        const step = stepOf(order);
-        return (
-          <article className="cart-card p-3 p-md-4 mb-3 text-break" key={order.id}>
-            <div className="d-flex flex-wrap justify-content-between gap-2">
-              <strong>{order.id}</strong><span>{money(order.total)}, {order.payment}</span>
+
+      <section className="cart-card">
+        <div className="orders-actions">
+          <input
+            className="form-control"
+            aria-label="Search orders"
+            placeholder="Search orders"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button
+            onClick={() => {
+              setText('');
+              change('q', '');
+            }}
+          >
+            Clear
+          </button>
+        </div>
+
+        <div className="orders-chips">
+          {chips.map((s) => (
+            <button
+              key={s}
+              aria-pressed={status === s}
+              onClick={() => change('status', s)}
+            >
+              {s[0].toUpperCase() + s.slice(1)} (
+              {orders.filter((o) => matches(o, s)).length})
+            </button>
+          ))}
+        </div>
+
+        <details className="orders-filters" open>
+          <summary>Date and sort</summary>
+          <label>
+            Date{' '}
+            <select
+              value={range}
+              onChange={(e) => change('range', e.target.value)}
+            >
+              <option value="">All time</option>
+              <option value="30d">Last 30 days</option>
+              <option value="6m">Last 6 months</option>
+              <option value="year">This year</option>
+            </select>
+          </label>
+          <label>
+            Sort{' '}
+            <select
+              value={sort}
+              onChange={(e) => change('sort', e.target.value)}
+            >
+              <option value="">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="highest">Highest total</option>
+            </select>
+          </label>
+        </details>
+
+        {(q || status !== 'all' || range || sort) && (
+          <button onClick={clear}>Clear filters</button>
+        )}
+      </section>
+
+      <p role="status" aria-live="polite">
+        Showing {Math.min(limit, filtered.length)} of {orders.length} orders
+      </p>
+
+      {!orders.length ? (
+        <p>
+          No orders yet. <Link href="/search">Start shopping</Link>
+        </p>
+      ) : !filtered.length ? (
+        <p>
+          No orders match your filters.{' '}
+          <button onClick={clear}>Clear filters</button>
+        </p>
+      ) : (
+        filtered.slice(0, limit).map((o) => (
+          <article
+            key={o.id}
+            className={'cart-card orders-card ' + (isFastest(o) ? 'orders-card-fast' : '')}
+          >
+            <div className="cart-row">
+              <strong>{o.id}</strong>
+              <strong>{money(o.total)}</strong>
             </div>
-            <p className="mt-2 mb-1" role="status">{STEPS[step]} ({order.fast ? 'Fastest' : 'Standard'} delivery, demo tracking)</p>
-            <ProgressBar now={(step + 1) * 25} aria-label={'Delivery progress: ' + STEPS[step]} />
-            {order.items.map((item, index) => (
-              <div className="border-top mt-3 pt-3" key={item.slug + item.options}>
-                <Link href={'/product/' + item.slug}>{item.title}</Link> × {item.qty}
-                {item.review ? <div>Your review: {item.review.rating}★ {item.review.text}</div> : step === 3 && (
-                  <Form className="d-flex flex-wrap gap-2 mt-2" onSubmit={e => submit(e, data => ({ ...order,
-                    items: order.items.map((it, i) => i === index ? { ...it, review: { rating: Number(data.get('rating')), text: String(data.get('text')) } } : it) }))}>
-                    <Form.Select name="rating" className="w-auto" aria-label="Rating">
-                      {[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n}★</option>)}
-                    </Form.Select>
-                    <Form.Control name="text" placeholder="Write a review" aria-label="Review" className="flex-grow-1 w-auto" />
-                    <button className="btn btn-outline-secondary">Save review</button>
-                  </Form>
-                )}
+            <p>
+              {new Date(o.at).toLocaleString('en-IN')} ·{' '}
+              {o.paymentLabel || o.payment}
+            </p>
+            <StatusBadge status={orderStatus(o)} />{' '}
+            {isFastest(o) && (
+              <>
+                <FastestBadge /> {estimatedDelivery(o)}
+              </>
+            )}
+            <p>{o.items.reduce((n, i) => n + i.qty, 0)} items</p>
+            {o.items.slice(0, 2).map((i, k) => (
+              <div key={k} className="orders-item">
+                {i.imageUrl && <img src={i.imageUrl} alt="" />}
+                {i.title}
               </div>
             ))}
-            <button type="button" className="btn btn-outline-secondary mt-3" onClick={() => invoice(order)}>Download invoice</button>
-            {order.returnReason ? <p className="mt-3 mb-0">Return requested: {order.returnReason}. Refund pending.</p> : step === 3 && (
-              <Form className="d-flex flex-wrap gap-2 mt-3" onSubmit={e => submit(e, data => ({ ...order, returnReason: String(data.get('reason')) }))}>
-                <Form.Select name="reason" required className="w-auto mw-100" aria-label="Return reason">
-                  <option value="">Return reason</option>
-                  <option>Damaged item</option><option>Wrong item</option><option>No longer needed</option>
-                </Form.Select>
-                <button className="btn btn-outline-danger">Request return</button>
-              </Form>
-            )}
+            {o.items.length > 2 && <p>+{o.items.length - 2} more</p>}
+            <ProgressBar
+              now={(Math.max(0, stepOf(o)) + 1) * 25}
+              aria-label={'Delivery progress: ' + orderStatus(o)}
+            />
+            <div className="orders-actions">
+              <Link href={'/orders/' + encodeURIComponent(o.id)}>
+                View details
+              </Link>
+              <Link href={'/orders/' + encodeURIComponent(o.id) + '#tracking'}>
+                Track order
+              </Link>
+              <Link href={'/orders/' + encodeURIComponent(o.id) + '/invoice'}>
+                Invoice
+              </Link>
+            </div>
           </article>
-        );
-      })}
+        ))
+      )}
+
+      {filtered.length > limit && (
+        <button onClick={() => setLimit((n) => n + 10)}>Show more orders</button>
+      )}
     </Container>
   );
 }

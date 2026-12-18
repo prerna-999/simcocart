@@ -5,7 +5,7 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import FilterPanel, { productFilters, type FilterConfig } from '../FilterPanel/FilterPanel';
 import type { Merchandising } from '@/lib/merchandising';
 import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
-import { useFacets, useProductFilters, sortLabels, toggleFilter, type Product, type ActiveFilters } from '@/components/hooks/useProductFilters';
+import { useFacets, useProductFilters, withFacetCounts, sortLabels, toggleFilter, type Product, type ActiveFilters } from '@/components/hooks/useProductFilters';
 import { useUrlFilterSync } from '@/components/hooks/useUrlFilterSync';
 import ProductGrid from './ProductGrid';
 import ProductCard from './ProductCard';
@@ -19,10 +19,15 @@ interface Props {
   home?: boolean;
   nav?: CategoryNav; // category choice inside the filter drawer
   exclusive?: boolean; // use only the passed filters
+  defaultSort?: string; // sort applied when the URL has none
+  ranks?: Record<string, number>; // slug -> rank badge shown on the card
+  titleAs?: 'h1' | 'h2'; // use h2 when the page already has its own h1
+  clearNow?: boolean; // drawer's Clear applies immediately (no extra Apply tap)
 }
 
 const defaults: Merchandising = {};
-export default function ProductListingLayout({ title, products, filters = productFilters, search, home, exclusive, nav }: Props) {
+export default function ProductListingLayout({ title, products, filters = productFilters, search, home, exclusive, nav, defaultSort, ranks, titleAs, clearNow }: Props) {
+  const Heading = titleAs ?? 'h1';
   const { settings = defaults } = useHomeCatalog();
   const fields = useMemo(() => exclusive || filters === productFilters ? filters : [
     ...filters, ...productFilters.filter(f => !filters.some(item => item.key === f.key)),
@@ -30,12 +35,16 @@ export default function ProductListingLayout({ title, products, filters = produc
   const facets = useFacets(products, fields, settings, home);
   const config = settings.sorts;
   const hasEstimates = products.some(product => product.delivery?.minutes != null);
-  const sorts = Object.keys(sortLabels).filter(key => config?.[key]?.visible !== false)
+  // 'newest' is opt-in: only the New Releases page (defaultSort='newest') offers it.
+  const sorts = Object.keys(sortLabels).filter(key => (key !== 'newest' || defaultSort === 'newest') && config?.[key]?.visible !== false)
     .sort((a,b) => (config?.[a]?.order ?? 0) - (config?.[b]?.order ?? 0));
   if (!sorts.length) sorts.push('relevance');
+  if (defaultSort && sorts.includes(defaultSort)) sorts.unshift(...sorts.splice(sorts.indexOf(defaultSort), 1));
   const { active, sort, update } = useUrlFilterSync(facets, sorts);
   const results = useProductFilters(products, active, sort, settings);
   const [draft, setDraft] = useState<ActiveFilters | null>(null);
+  // Seller location / delivery speed options show how many products each would leave.
+  const counted = useMemo(() => withFacetCounts(products, facets, active, settings), [products, facets, active, settings]);
   const chips = facets.flatMap(field => (active[field.key] ?? []).map(value => ({
     field, value, label: field.options?.find(o => o.value === value)?.label ?? value.replace(':', ' ₹'),
   })));
@@ -50,7 +59,8 @@ export default function ProductListingLayout({ title, products, filters = produc
   const [filterOpen, setFilterOpen] = useState(false);
 
   const panel = (values: ActiveFilters, commit: (next: ActiveFilters) => void) => (
-    <FilterPanel productCount={home ? results.length : undefined} filters={facets} activeFilters={values} onClearAll={() => commit({})}
+    <FilterPanel productCount={home ? results.length : undefined}
+      filters={values === active ? counted : withFacetCounts(products, facets, values, settings)} activeFilters={values} onClearAll={() => commit({})}
       onFilterChange={(field, value) => commit(toggleFilter(values, field, value))} />
   );
 
@@ -63,7 +73,7 @@ export default function ProductListingLayout({ title, products, filters = produc
     return (
       <section className="catalog-section catalog-listing">
         <Row className="align-items-center mb-3">
-          <Col><h1 className="product-listing-title">{title}</h1></Col>
+          <Col><Heading className="product-listing-title">{title}</Heading></Col>
           <Col xs="auto">
             <button type="button" className="filter-trigger" aria-haspopup="dialog" onClick={() => setFilterOpen(true)}>
               Filter{chips.length ? ` (${chips.length})` : ''}
@@ -76,7 +86,7 @@ export default function ProductListingLayout({ title, products, filters = produc
         </Row>
         {results.length ? (
           <Row xs={1} sm={2} lg={3} xl={4} className="g-3">
-            {results.map(product => <Col key={product.slug}><ProductCard product={product} /></Col>)}
+            {results.map(product => <Col key={product.slug}><ProductCard product={product} rank={ranks?.[product.slug]} /></Col>)}
           </Row>
         ) : (
           <div className="product-grid-empty">
@@ -85,7 +95,7 @@ export default function ProductListingLayout({ title, products, filters = produc
           </div>
         )}
         {filterOpen && (
-          <FilterDrawer nav={nav} clearApplies={exclusive} onClose={() => setFilterOpen(false)} products={products} settings={settings}
+          <FilterDrawer nav={nav} clearApplies={exclusive || clearNow} onClose={() => setFilterOpen(false)} products={products} settings={settings}
             fields={facets} sorts={choices} active={active} sort={sort} onApply={update} />
         )}
       </section>
@@ -96,7 +106,7 @@ export default function ProductListingLayout({ title, products, filters = produc
     <section className="catalog-section catalog-listing">
       <Row className="align-items-center gy-2 mb-3">
         <Col xs={12} md>
-          <h1 className="product-listing-title">{title}</h1>
+          <Heading className="product-listing-title">{title}</Heading>
           {!home && <span className="catalog-count" role="status">{results.length} {results.length === 1 ? 'result' : 'results'}</span>}
         </Col>
         <Col xs={12} md="auto" className="d-flex align-items-center gap-2 catalog-tools">
@@ -124,7 +134,7 @@ export default function ProductListingLayout({ title, products, filters = produc
               <button onClick={() => update({})}>Clear all filters</button>
             </div>
           )}
-          {results.length ? <ProductGrid products={results} /> : (
+          {results.length ? <ProductGrid products={results} ranks={ranks} /> : (
             <div className="product-grid-empty">
               <p>No products match {chips.length ? 'these filters' : 'your search'}.</p>
               {home ? null : chips.length ? <button className="catalog-filter" onClick={() => update({})}>Reset filters</button>

@@ -1,0 +1,74 @@
+/* Account page (profile). Reuses the cart.css card look. */
+.account-heading {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-black);
+  margin-bottom: 16px;
+}
+.account-heading:focus { outline: none; }
+.account-subheading {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+/* Mobile: horizontal scrollable tab strip. Desktop (md+): vertical sidebar. */
+.account-menu {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* hide scrollbar (Firefox) */
+  -ms-overflow-style: none;
+}
+.account-menu::-webkit-scrollbar { display: none; } /* hide scrollbar (Chrome, Safari, Edge) */
+.account-menu.dragging { cursor: grabbing; user-select: none; }
+.account-menu.dragging .account-menu-item { pointer-events: none; }
+.account-menu .account-menu-item {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 10px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-white);
+  color: var(--text-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+.account-menu .account-menu-item:hover,
+.account-menu .account-menu-item:focus-visible {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+.account-menu .account-menu-item.active {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+  color: var(--color-white);
+}
+@media (min-width: 768px) {
+  .account-menu {
+    cursor: default;
+    flex-direction: column;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .account-menu .account-menu-item { white-space: normal; }
+}
+
+.account-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  margin-bottom: 0;
+  color: var(--text-color);
+  text-decoration: none;
+}
+.account-stat:hover,
+.account-stat:focus-visible { border-color: var(--primary-color); }
+.account-stat-count {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-black);
+}

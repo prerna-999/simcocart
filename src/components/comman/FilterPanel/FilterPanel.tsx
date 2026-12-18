@@ -6,6 +6,7 @@ import type { ActiveFilters } from '@/components/hooks/useProductFilters';
 export interface FilterOption {
   value: string;
   label: string;
+  count?: number; // products left with this option (seller location, delivery speed)
 }
 
 export interface FilterConfig {
@@ -144,7 +145,7 @@ export default function FilterPanel({ productCount, filters, activeFilters, onFi
                 <label key={option.value} className="filter-panel-option">
                   <input type={type} checked={values.includes(option.value)}
                     className="filter-panel-checkbox" onChange={() => onFilterChange(field, option.value)} />
-                  {option.label}
+                  {option.label}{option.count != null && <span className="filter-option-count"> ({option.count})</span>}
                 </label>
               ))}
             </div>

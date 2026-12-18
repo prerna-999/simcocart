@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { safeNext } from "@/lib/redirect";
 import { useRouter } from "next/router";
 import { Container, Row, Col } from "react-bootstrap";
 import { sendOtp, verifyOtp, OTP_MOBILE_KEY, OTP_NAME_KEY } from "@/lib/otp";
@@ -18,9 +19,9 @@ export default function VerifyOtp() {
   useEffect(() => {
     const saved = sessionStorage.getItem(OTP_MOBILE_KEY);
     if (saved) setMobile(saved);
-    else router.replace("/profile");
+    else if (router.isReady) router.replace({ pathname: "/profile", query: { next: safeNext(router.query.next) || "" } });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [router.isReady, router.query.next, router]);
 
   useEffect(() => {
     if (seconds <= 0) return;
@@ -35,7 +36,7 @@ export default function VerifyOtp() {
     try {
       await verifyOtp(mobile, otp);
       setUserName(sessionStorage.getItem(OTP_NAME_KEY) || "Shopper");
-      await router.replace("/profile");
+      await router.replace(safeNext(router.query.next) || "/profile");
       sessionStorage.removeItem(OTP_MOBILE_KEY);
       sessionStorage.removeItem(OTP_NAME_KEY);
     } catch (err) {
@@ -67,7 +68,7 @@ export default function VerifyOtp() {
                 <div className="form-head">
                   <h2>Verify OTP</h2>
                   <p>
-                    Enter the 6-digit code sent to +91 {mobile}. <Link href="/profile">Change number</Link>
+                    Enter the 6-digit code sent to +91 {mobile}. <Link href={{ pathname: "/profile", query: { next: safeNext(router.query.next) || "" } }}>Change number</Link>
                   </p>
                 </div>
 

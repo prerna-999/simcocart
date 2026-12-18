@@ -967,3 +967,58 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ===== Grouped search suggestions ===== */
+.search-suggestion-heading {
+  padding: 8px 14px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.search-suggestions a[role="option"] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.search-suggestions a[aria-selected="true"],
+.search-suggestions a.is-active {
+  background: var(--bg-2);
+  outline: 2px solid var(--primary-color);
+  outline-offset: -2px;
+}
+
+.search-suggestions mark {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.search-suggestion-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-suggestion-detail {
+  flex: none;
+  font-size: 13px;
+  color: var(--text-color);
+}
+
+.search-suggestion-all {
+  border-top: 1px solid var(--border-color);
+  font-weight: 600;
+}
+
+.search-suggestion-empty {
+  padding: 10px 14px;
+  color: var(--text-color);
+}

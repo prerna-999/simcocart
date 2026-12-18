@@ -44,13 +44,13 @@ function requestUrl(pincode: string, area?: PostalArea) {
   return url.href;
 }
 
-export function useDelivery() {
+export function useDelivery(addressPin?: string) {
   const { pincode: saved, area, setPincode: save } = usePincode();
-  const pincode = PINCODE_REGEX.test(saved) ? saved : "";
+  const pincode = PINCODE_REGEX.test(addressPin ?? saved) ? (addressPin ?? saved) : "";
   const [revision, setRevision] = useState(0);
   const [estimate, setEstimate] = useState<Estimate>();
 
-  const key = requestUrl(pincode, area);
+  const key = requestUrl(pincode, addressPin === undefined ? area : undefined);
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();

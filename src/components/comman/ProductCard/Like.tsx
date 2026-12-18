@@ -1,78 +1,27 @@
-import React, { useRef } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import ProductCard from '@/components/comman/ProductCard/ProductCard';
-import { Product } from '@/components/hooks/useProductFilters';
+import Link from 'next/link';
+import type { Product } from '@/components/hooks/useProductFilters';
 
-interface YouMayAlsoLikeProps {
-  currentProduct: Product;
-  allProducts: Product[];
-  maxItems?: number;
-}
-
-const normalize = (val?: string) => (val ?? '').toString().trim().toLowerCase();
-
-const YouMayAlsoLike: React.FC<YouMayAlsoLikeProps> = ({
-  currentProduct,
-  allProducts,
-  maxItems = 8,
-}) => {
-  const scrollerRef = useRef<HTMLDivElement>(null);
-
-  const sameCategory = allProducts.filter(
-    (p) =>
-      p.slug !== currentProduct.slug &&
-      normalize(p.category) === normalize(currentProduct.category)
-  );
-
-  const fallback = allProducts.filter((p) => p.slug !== currentProduct.slug);
-
-  const related = (sameCategory.length > 0 ? sameCategory : fallback).slice(
-    0,
-    maxItems
-  );
-
-  if (related.length === 0) return null;
-
-  const scrollBy = (dir: 'left' | 'right') => {
-    const node = scrollerRef.current;
-    if (!node) return;
-    const amount = node.clientWidth * 0.8;
-    node.scrollBy({ left: dir === 'left' ? -amount : amount, behavior: 'smooth' });
-  };
-
+// Minimal "You may also like" row: same category first, then anything else.
+// If you already have your own Like.tsx, keep yours and delete this file.
+export default function YouMayAlsoLike({ currentProduct, allProducts }: { currentProduct: Product; allProducts: Product[] }) {
+  const others = allProducts.filter(p => p.slug && p.slug !== currentProduct.slug);
+  const picks = [
+    ...others.filter(p => p.category === currentProduct.category),
+    ...others.filter(p => p.category !== currentProduct.category),
+  ].slice(0, 4);
+  if (!picks.length) return null;
   return (
-    <section className="you-may-also-like">
-      <div className="you-may-also-like-head">
-        <h2 className="you-may-also-like-title">You May Also Like</h2>
-        <div className="you-may-also-like-nav">
-          <button
-            type="button"
-            className="you-may-also-like-arrow"
-            aria-label="Scroll left"
-            onClick={() => scrollBy('left')}
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <button
-            type="button"
-            className="you-may-also-like-arrow"
-            aria-label="Scroll right"
-            onClick={() => scrollBy('right')}
-          >
-            <ChevronRight size={18} />
-          </button>
-        </div>
-      </div>
-
-      <div className="you-may-also-like-track" ref={scrollerRef}>
-        {related.map((product) => (
-          <div className="you-may-also-like-item" key={product.slug}>
-            <ProductCard product={product} />
-          </div>
+    <section className="product-detail-about-section" aria-labelledby="you-may-also-like">
+      <h2 id="you-may-also-like">You may also like</h2>
+      <div className="product-detail-review-grid">
+        {picks.map(p => (
+          <Link key={p.slug} href={'/product/' + p.slug} className="product-detail-review-card">
+            {p.imageUrl && <img src={p.imageUrl} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }} />}
+            <strong>{p.title}</strong>
+            <p>₹{p.price.toLocaleString('en-IN')}</p>
+          </Link>
         ))}
       </div>
     </section>
   );
-};
-
-export default YouMayAlsoLike;
+}

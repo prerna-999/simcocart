@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Offcanvas, Container, Row, Col } from 'react-bootstrap';
 import { ArrowLeft, ArrowRight, Minus, Plus, X } from 'lucide-react';
 import type { FilterConfig } from './FilterPanel';
-import { useProductFilters, toggleFilter, type ActiveFilters, type Product } from '@/components/hooks/useProductFilters';
+import { useProductFilters, withFacetCounts, toggleFilter, type ActiveFilters, type Product } from '@/components/hooks/useProductFilters';
 import type { Merchandising } from '@/lib/merchandising';
 
 export interface SortChoice { value: string; label: string; disabled?: boolean }
@@ -46,8 +46,9 @@ export default function FilterDrawer({ onClose, products, settings, fields, sort
   const moved = !!nav && (pick.parent !== nav.parent || pick.sub !== nav.sub);
   const count = moved ? picked?.count ?? 0 : matched;
 
-  const price = fields.find(f => f.type === 'range');
-  const rows = fields.filter(f => f.type !== 'range' && f.options?.length).sort((a, b) => rank(a.key) - rank(b.key));
+  const counted = useMemo(() => withFacetCounts(products, fields, draft, settings), [products, fields, draft, settings]);
+  const price = counted.find(f => f.type === 'range');
+  const rows = counted.filter(f => f.type !== 'range' && f.options?.length).sort((a, b) => rank(a.key) - rank(b.key));
   const field = rows.find(f => f.key === view);
   const dirty = moved || Object.keys(active).length > 0 || sort !== sorts[0].value || Object.keys(draft).length > 0 || draftSort !== sorts[0].value;
 
@@ -139,7 +140,7 @@ export default function FilterDrawer({ onClose, products, settings, fields, sort
             {view === 'sort' && sorts.map(s =>
               option(s.value, 'radio', s.label, draftSort === s.value, () => setDraftSort(s.value), s.disabled))}
             {field?.options?.map(o =>
-              option(o.value, 'checkbox', o.label, !!draft[field.key]?.includes(o.value),
+              option(o.value, 'checkbox', o.label + (o.count != null ? ` (${o.count})` : ''), !!draft[field.key]?.includes(o.value),
                 () => setDraft(toggleFilter(draft, field, o.value))))}
           </Row>
         </Container>

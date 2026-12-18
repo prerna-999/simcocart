@@ -1,120 +1,550 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
 import { useCart } from '@/components/hooks/useHeaderState';
 import { CART_KEY, readUserName } from '@/lib/Header';
 import { money, saveOrder, toItems } from '@/lib/orders';
+import {
+  computePricing,
+  deliveryDescription,
+  DELIVERY_METHODS,
+} from '@/lib/pricing';
+import { resetCartPrefs, useCartPricing } from '@/lib/cartPrefs';
+import DeliveryOptions from '@/components/cart/DeliveryOptions';
+import CouponBox from '@/components/cart/CouponBox';
+import PriceBreakup from '@/components/cart/PriceBreakup';
+import AddressForm from '@/components/profile/account/AddressForm';
+import { useAddresses } from '@/components/hooks/useAddresses';
+import { useDelivery } from '@/components/hooks/useDelivery';
+import {
+  readAddresses,
+  saveAddress,
+  newAddressId,
+  MAX_ADDRESSES,
+  validateAddress,
+  type Address,
+} from '@/lib/addresses';
+import PaymentOptions, {
+  type PaymentHandle,
+} from '@/components/checkout/PaymentOptions';
+import type { PaymentMethod } from '@/lib/payment';
 
-type Address = { name: string; phone: string; email: string; line: string; city: string; pincode: string };
-const fields = [
-  ['name', 'Full name', '.*\\S.*'], ['phone', 'Mobile number', '[6-9][0-9]{9}'], ['email', 'Email (optional)', '.*@.*'],
-  ['line', 'House no., street, area', '.*\\S.*'], ['city', 'City', '.*\\S.*'], ['pincode', 'PIN code', '[1-9][0-9]{5}'],
-] as const;
+const steps = ['Address', 'Delivery', 'Payment', 'Review & Place order'];
 
 export default function CheckoutPage() {
-  const cart = useCart();
-  const router = useRouter();
-  const [user, setUser] = useState<string | null>();
-  const [list, setList] = useState<Address[]>([]);
-  const [picked, setPicked] = useState(0);
-  const [editing, setEditing] = useState<number | null>(null);
-  const [payment, setPayment] = useState('');
-  const key = 'simcocart_addresses_' + user;
+  const router = useRouter(),
+    cart = useCart(),
+    addresses = useAddresses();
+
+  const [user, setUser] = useState<string | null>(),
+    [picked, setPicked] = useState(''),
+    [editing, setEditing] = useState<string | null>(null),
+    [step, setStep] = useState(0),
+    [completed, setCompleted] = useState(0);
+
+  const [payment, setPayment] = useState<PaymentMethod>('upi'),
+    [valid, setValid] = useState(false),
+    [paymentLabel, setLabel] = useState(''),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [notice, setNotice] = useState('');
+
+  const lock = useRef(false),
+    placed = useRef(false),
+    pay = useRef<PaymentHandle>(null),
+    heading = useRef<HTMLHeadingElement>(null);
+
+  const address =
+    addresses?.find((a) => a.id === picked) ||
+    addresses?.find((a) => a.isDefault) ||
+    addresses?.[0];
+
+  const delivery = useDelivery(address?.pincode || '');
+  const shared = useCartPricing(payment);
+
+  const unavailable =
+    delivery.label === 'Delivery unavailable'
+      ? 'Fastest delivery is unavailable for this PIN code.'
+      : undefined;
+
+  const checking =
+    delivery.label === 'Checking delivery…' &&
+    !!process.env.NEXT_PUBLIC_DELIVERY_ESTIMATE_URL;
+
+  const pricing =
+    unavailable && shared.pricing.method === 'fastest'
+      ? computePricing({
+          cart,
+          method: 'standard',
+          payment,
+          couponCode: shared.pricing.couponCode,
+        })
+      : shared.pricing;
+
+  const fastEta = /^\d+ Mins? Delivery to$/.test(delivery.label)
+    ? 'Arrives in about ' +
+      delivery.label.replace(/ Delivery to$/, '').toLowerCase()
+    : delivery.label === 'Delivery now to'
+      ? 'Delivery now'
+      : deliveryDescription('fastest', cart);
+
+  const eta =
+    pricing.method === 'fastest' ? fastEta : deliveryDescription('standard', cart);
 
   useEffect(() => {
     const name = readUserName();
     setUser(name);
-    if (!name) { router.replace('/profile'); return; }
-    try { setList(JSON.parse(localStorage.getItem('simcocart_addresses_' + name) || '[]')); } catch { setList([]); }
+
+    if (!name) {
+      void router.replace('/profile?next=' + encodeURIComponent('/checkout'));
+      return;
+    }
+
+    try {
+      const key = 'simcocart_addresses_' + name;
+      const raw = localStorage.getItem(key);
+
+      if (raw && !readAddresses().length) {
+        const entries: unknown = JSON.parse(raw);
+
+        if (Array.isArray(entries)) {
+          let ok = entries.length <= MAX_ADDRESSES;
+
+          for (const entry of entries.slice(0, MAX_ADDRESSES)) {
+            if (!entry || typeof entry !== 'object') continue;
+
+            const a = entry as Record<string, unknown>;
+            const value: Address = {
+              id: newAddressId(),
+              label: 'Home',
+              name: String(a.name || ''),
+              phone: String(a.phone || ''),
+              line: String(a.line || ''),
+              city: String(a.city || ''),
+              pincode: String(a.pincode || ''),
+              isDefault: !readAddresses().length,
+            };
+
+            if (!Object.keys(validateAddress(value)).length) {
+              ok = saveAddress(value) && ok;
+            } else {
+              ok = false;
+            }
+          }
+
+          if (ok) localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      /* Leave legacy data intact if migration fails. */
+    }
   }, [router]);
 
-  const total = cart.reduce((s, l) => s + l.product.price * l.qty, 0);
-  const mrp = cart.reduce((s, l) => s + Math.max(l.product.mrp ?? 0, l.product.price) * l.qty, 0);
-  const shipping = payment === 'UPI' && total >= 999 ? 0 : 79;
-  const address = list[picked];
+  useEffect(() => {
+    if (unavailable && shared.pricing.method === 'fastest') {
+      shared.chooseMethod('standard');
+      setNotice(unavailable + ' Switched to Standard Delivery.');
+    }
+  }, [unavailable, shared.pricing.method, shared.chooseMethod]);
 
-  const save = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget)) as Address;
-    const index = editing! < 0 ? list.length : editing!;
-    const next = [...list];
-    next[index] = data;
-    setList(next);
-    setPicked(index);
-    setEditing(null);
-    localStorage.setItem(key, JSON.stringify(next));
+  useEffect(() => {
+    heading.current?.focus();
+  }, [step]);
+
+  const status = useCallback((v: boolean, l: string) => {
+    setValid(v);
+    setLabel(l);
+  }, []);
+
+  const addressValid =
+    !!address && !Object.keys(validateAddress(address)).length && editing === null;
+
+  const canContinue =
+    step === 0
+      ? addressValid
+      : step === 1
+        ? !checking
+        : step === 2
+          ? valid
+          : addressValid && valid && !checking;
+
+  const go = (i: number) => {
+    setCompleted((c) => Math.min(c, i));
+    setStep(i);
   };
 
-  const confirm = () => {
-    saveOrder({ id: 'SC' + Date.now(), at: Date.now(), items: toItems(cart), total: total + shipping, fast: false, payment, address });
-    localStorage.removeItem(CART_KEY);
-    window.dispatchEvent(new Event('cart-updated'));
-    router.push('/orders');
+  const advance = () => {
+    if (!canContinue || lock.current) return;
+    setCompleted((c) => Math.max(c, step + 1));
+    setStep((s) => s + 1);
   };
 
-  if (!user) return null;
-  if (!cart.length) return <Container className="py-5 text-center"><p>Your cart is empty.</p><Link href="/search">Continue Shopping</Link></Container>;
+  const confirm = async () => {
+    if (
+      lock.current ||
+      !address ||
+      !addressValid ||
+      !valid ||
+      checking ||
+      !cart.length
+    )
+      return;
+
+    lock.current = true;
+    setBusy(true);
+    setError('');
+
+    const id = 'SC' + Date.now();
+
+    try {
+      const result =
+        payment === 'cod'
+          ? { ok: true as const, reference: '' }
+          : await pay.current?.pay(id, pricing.grandTotal);
+
+      if (!result || !result.ok) {
+        throw new Error(
+          result && !result.ok ? result.reason : 'Payment unavailable',
+        );
+      }
+
+      saveOrder({
+        id,
+        at: Date.now(),
+        items: toItems(cart),
+        total: pricing.grandTotal,
+        fast: pricing.method === 'fastest',
+        payment:
+          payment === 'cod'
+            ? 'Cash on Delivery'
+            : payment === 'upi'
+              ? 'UPI'
+              : payment,
+        paymentLabel,
+        paymentRef: result.reference || undefined,
+        paymentStatus: payment === 'cod' ? 'pending_cod' : 'paid',
+        address,
+        addressLabel: address.label,
+        deliveryMethod: pricing.method,
+        eta,
+        pricing,
+        couponCode: pricing.couponCode,
+        couponDiscount: pricing.couponDiscount,
+        deliveryCharge: pricing.deliveryCharge,
+        gstAmount: pricing.gstAmount,
+      });
+
+      placed.current = true;
+      const navigation = router.replace('/order-success/' + id);
+      localStorage.removeItem(CART_KEY);
+      window.dispatchEvent(new Event('cart-updated'));
+      resetCartPrefs();
+      await navigation;
+    } catch (e) {
+      if (!placed.current) {
+        setError(e instanceof Error ? e.message : 'Unable to place order');
+        setStep(2);
+      }
+    } finally {
+      if (!placed.current) {
+        lock.current = false;
+        setBusy(false);
+      }
+    }
+  };
+
+  if (!user || !addresses) return null;
+
+  if (placed.current) {
+    return (
+      <Container className="py-5" role="status">
+        Opening your order…
+      </Container>
+    );
+  }
+
+  if (!cart.length) {
+    return (
+      <Container className="py-5 text-center">
+        Your cart is empty. <Link href="/search">Continue shopping</Link>
+      </Container>
+    );
+  }
+
+  const items = (
+    <>
+      {cart.map(({ product, qty, options }) => (
+        <div key={product.slug + options} className="cart-mini">
+          {product.imageUrl && <img src={product.imageUrl} alt="" />}
+          <span>
+            {product.title}
+            <br />
+            {options} × {qty}
+          </span>
+          <strong>{money(product.price * qty)}</strong>
+        </div>
+      ))}
+    </>
+  );
+
+  const addressText = address
+    ? `${address.name}, ${address.line}, ${address.city} – ${address.pincode}, ${address.phone}`
+    : 'Add an address';
+
+  const summaries = [
+    addressText,
+    DELIVERY_METHODS[pricing.method].label +
+      ' · ' +
+      eta +
+      ' · ' +
+      money(pricing.deliveryCharge),
+    paymentLabel,
+  ];
+
+  const action = (
+    <button
+      className="cart-shop w-100"
+      type="button"
+      disabled={!canContinue || busy}
+      onClick={step === 3 ? confirm : advance}
+    >
+      {busy ? (
+        <>
+          <span className="spinner-border spinner-border-sm" /> Placing order…
+        </>
+      ) : step === 3 ? (
+        'Place Order'
+      ) : (
+        'Continue'
+      )}
+    </button>
+  );
 
   return (
-    <Container className="cart-page">
+    <Container className="cart-page checkout-page">
       <h1>Checkout</h1>
+
+      <nav className="checkout-steps" aria-label="Checkout progress">
+        {steps.map((s, i) => (
+          <button
+            key={s}
+            disabled={busy || i > completed}
+            aria-current={i === step ? 'step' : undefined}
+            onClick={() => go(i)}
+          >
+            {i + 1}. {s}
+          </button>
+        ))}
+      </nav>
+
       <div className="cart-layout">
         <div>
-          <section className="cart-card">
-            <h2>Shipping Address</h2>
-            {list.map((a, i) => (
-              <div key={i} className={'cart-option' + (i === picked ? ' active' : '')}>
-                <label>
-                  <input type="radio" name="address" checked={i === picked} onChange={() => setPicked(i)} />
-                  <span><strong>{a.name}</strong><br />{a.line}, {a.city} – {a.pincode}<br />{a.phone} {a.email}</span>
-                </label>
-                <button type="button" className="cart-link" onClick={() => setEditing(i)}>Edit</button>
-              </div>
-            ))}
-            {editing === null ? (
-              <button type="button" className="cart-add" onClick={() => setEditing(-1)}>+ Add a new address</button>
-            ) : (
-              <form key={editing} onSubmit={save} className="cart-form">
-                {fields.map(([id, label, pattern]) => (
-                  <input key={id} name={id} aria-label={label} placeholder={label} pattern={pattern} required={id !== 'email'}
-                    defaultValue={list[editing]?.[id] ?? (id === 'name' ? user : '')} />
-                ))}
-                <button type="submit" className="cart-shop">Save address</button>
-                <button type="button" className="cart-link" onClick={() => setEditing(null)}>Cancel</button>
-              </form>
-            )}
-          </section>
-          <section className="cart-card">
-            <h2>Shipping Method</h2>
-            <div className="cart-option active"><span><strong>Standard Delivery</strong><br />Metro 3–5 business days, other 5–7 business days</span><strong>{money(shipping)}</strong></div>
-          </section>
-          <section className="cart-card">
-            <h2>Payment Method</h2>
-            {[['UPI', 'Demo only: no money is charged'], ['Cash on Delivery', 'Pay when your order arrives']].map(([name, note]) => (
-              <label key={name} className={'cart-option' + (payment === name ? ' active' : '')}>
-                <input type="radio" name="payment" checked={payment === name} onChange={() => setPayment(name)} />
-                <span><strong>{name}</strong><br />{note}</span>
-              </label>
-            ))}
-          </section>
+          {steps.map((s, i) => (
+            <section
+              key={s}
+              className="cart-card"
+              hidden={i > step && i !== 2}
+              style={i === 2 && i > step ? { display: 'none' } : undefined}
+            >
+              <h2 ref={i === step ? heading : undefined} tabIndex={-1}>
+                {s}
+              </h2>
+
+              {i < step && (
+                <div className="cart-row">
+                  <span>{summaries[i]}</span>
+                  <button
+                    className="cart-link"
+                    disabled={busy}
+                    onClick={() => go(i)}
+                  >
+                    Edit
+                  </button>
+                </div>
+              )}
+
+              {i === 0 && i === step && (
+                <>
+                  <fieldset className="cart-fieldset">
+                    <legend>Saved addresses</legend>
+                    {addresses.map((a) => (
+                      <div
+                        key={a.id}
+                        className={
+                          'cart-option' + (a.id === address?.id ? ' active' : '')
+                        }
+                      >
+                        <label>
+                          <input
+                            type="radio"
+                            name="address"
+                            checked={a.id === address?.id}
+                            onChange={() => {
+                              setPicked(a.id);
+                              setNotice('');
+                            }}
+                          />
+                          <span>
+                            <strong>
+                              {a.label} {a.isDefault ? ' · Default' : ''}
+                            </strong>
+                            <br />
+                            {a.name}
+                            <br />
+                            {a.line}, {a.city} – {a.pincode}
+                            <br />
+                            {a.phone}
+                          </span>
+                        </label>
+                        <button
+                          className="cart-link"
+                          onClick={() => setEditing(a.id)}
+                        >
+                          Edit
+                        </button>
+                      </div>
+                    ))}
+                  </fieldset>
+
+                  {!addresses.length && <p>Add a delivery address to continue</p>}
+
+                  {editing !== null || !addresses.length ? (
+                    <AddressForm
+                      key={editing || 'new'}
+                      initial={addresses.find((a) => a.id === editing)}
+                      isFirst={!addresses.length}
+                      defaultName={user}
+                      onCancel={() => setEditing(null)}
+                      onSubmit={(values) => {
+                        const id =
+                          addresses.find((a) => a.id === editing)?.id ||
+                          newAddressId();
+                        if (!saveAddress({ ...values, id })) return false;
+                        setPicked(id);
+                        setEditing(null);
+                        return true;
+                      }}
+                    />
+                  ) : (
+                    <button
+                      className="cart-add"
+                      disabled={addresses.length >= MAX_ADDRESSES}
+                      onClick={() => setEditing('new')}
+                    >
+                      + Add new address
+                    </button>
+                  )}
+
+                  {addresses.length >= MAX_ADDRESSES && (
+                    <p>Maximum {MAX_ADDRESSES} addresses saved.</p>
+                  )}
+                </>
+              )}
+
+              {i === 1 && i === step && (
+                <>
+                  <DeliveryOptions
+                    cart={cart}
+                    method={pricing.method}
+                    payment={payment}
+                    couponCode={pricing.couponCode}
+                    onChange={shared.chooseMethod}
+                    unavailableReason={
+                      unavailable ||
+                      (checking ? 'Checking PIN code availability…' : undefined)
+                    }
+                    eta={fastEta}
+                    legendHidden
+                  />
+                  <p role="status">
+                    {notice || (checking ? 'Checking delivery…' : '')}
+                  </p>
+                  {shared.notices.map((n) => (
+                    <p key={n}>{n}</p>
+                  ))}
+                </>
+              )}
+
+              {i === 2 && (
+                <div hidden={step !== 2}>
+                  {error && (
+                    <div role="alert" className="cart-notice">
+                      {error} Try again or change payment method.
+                    </div>
+                  )}
+                  <PaymentOptions
+                    ref={pay}
+                    method={payment}
+                    onChange={(m) => {
+                      setPayment(m);
+                      setError('');
+                    }}
+                    onStatus={status}
+                    disabled={busy}
+                  />
+                </div>
+              )}
+
+              {i === 3 && step === 3 && (
+                <>
+                  {items}
+                  {!busy && <Link href="/cart">Edit items</Link>}
+                  {summaries.map((v, j) => (
+                    <div className="cart-row" key={j}>
+                      <span>{v}</span>
+                      <button
+                        className="cart-link"
+                        disabled={busy}
+                        onClick={() => go(j)}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  ))}
+                  <PriceBreakup pricing={pricing} />
+                  <p>
+                    By placing this order you agree to the{' '}
+                    <Link href="/terms-and-conditions">Terms and Conditions</Link>
+                    .
+                  </p>
+                </>
+              )}
+
+              {i === step && (
+                <div className="checkout-desktop-action">{action}</div>
+              )}
+            </section>
+          ))}
         </div>
+
         <aside className="cart-card cart-summary">
           <h2>Order Summary</h2>
-          {cart.map(({ product, qty, options }) => (
-            <div key={product.slug + options} className="cart-mini">
-              {product.imageUrl && <img src={product.imageUrl} alt="" />}
-              <span>{product.title}<br />{options} × {qty}</span><strong>{money(product.price * qty)}</strong>
-            </div>
-          ))}
-          <div className="cart-row"><span>Total MRP</span><span>{money(mrp)}</span></div>
-          <div className="cart-row"><span>Discount on MRP</span><span>− {money(mrp - total)}</span></div>
-          <div className="cart-row"><span>Shipping</span><span>{money(shipping)}</span></div>
-          <div className="cart-row cart-total"><span>Total Amount</span><span>{money(total + shipping)}</span></div>
-          <p>Deliver to: {address ? `${address.name}, ${address.line}, ${address.city}` : 'Add an address'}<br />Shipping: Standard Delivery<br />Payment: {payment || 'Select a payment method'}</p>
-          <button type="button" className="cart-shop w-100" disabled={!address || !payment || editing !== null} onClick={confirm}>Confirm Order</button>
-          <Link href="/cart" className="cart-link">← Back to cart</Link>
+          {items}
+          <PriceBreakup pricing={pricing} />
+          {!busy && (
+            <>
+              <CouponBox
+                subtotal={pricing.subtotal}
+                appliedCode={pricing.couponCode}
+                savings={
+                  pricing.couponDiscount ||
+                  (pricing.deliveryWaivedBy === 'coupon'
+                    ? pricing.deliveryBaseCharge
+                    : 0)
+                }
+                onApply={shared.applyCode}
+                onRemove={shared.removeCoupon}
+              />
+              <Link href="/cart">Back to cart</Link>
+            </>
+          )}
         </aside>
+      </div>
+
+      <div className="checkout-mobile-action">
+        <strong>{money(pricing.grandTotal)}</strong>
+        {action}
       </div>
     </Container>
   );

@@ -1,0 +1,266 @@
+.orders-page,
+.invoice-page {
+    color: var(--color-6);
+    font-family: var(--font-family)
+}
+
+.orders-page .cart-card {
+    margin-bottom: 16px
+}
+
+.orders-card-fast {
+    border-left: 4px solid var(--primary-color);
+    background: var(--glass-bg)
+}
+
+.orders-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background: var(--bg-2);
+    color: var(--color-6)
+}
+
+.orders-fast {
+    border-color: var(--primary-color)
+}
+
+.orders-actions,
+.orders-chips {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 12px 0
+}
+
+.orders-actions input {
+    flex: 1;
+    min-width: 120px
+}
+
+.orders-page button,
+.orders-actions a,
+.invoice-toolbar button {
+    border: 1px solid var(--color-4);
+    background: var(--bg-white);
+    color: var(--color-6);
+    border-radius: 6px;
+    padding: 8px 12px
+}
+
+.orders-chips button[aria-pressed=true] {
+    background: var(--primary-color);
+    color: var(--color-6)
+}
+
+.orders-filters label {
+    margin: 8px
+}
+
+.orders-filters select {
+    margin-left: 6px;
+    max-width: 100%
+}
+
+.orders-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 0;
+    overflow-wrap: anywhere
+}
+
+.orders-item img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain
+}
+
+.orders-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px
+}
+
+.orders-timeline {
+    list-style: none;
+    padding-left: 12px
+}
+
+.orders-timeline li {
+    position: relative;
+    border-left: 2px solid var(--border-color);
+    padding: 0 0 22px 22px
+}
+
+.orders-timeline li:before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 3px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--color-4);
+    border-radius: 50%;
+    background: var(--bg-white)
+}
+
+.orders-timeline .orders-done:before {
+    content: '✓';
+    font-size: 11px;
+    background: var(--primary-color);
+    color: var(--color-6)
+}
+
+.orders-timeline .orders-current:before {
+    background: var(--primary-color)
+}
+
+.orders-timeline .orders-pending {
+    color: var(--text-color)
+}
+
+.invoice-sheet {
+    max-width: 1000px;
+    margin: auto;
+    overflow-wrap: anywhere
+}
+
+.invoice-sheet h2 {
+    font-size: 1.2rem
+}
+
+.invoice-demo {
+    border: 1px solid var(--color-5);
+    padding: 10px;
+    color: var(--color-6)
+}
+
+.invoice-scroll {
+    overflow-x: auto;
+    margin-bottom: 18px
+}
+
+.invoice-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px
+}
+
+.invoice-sheet th,
+.invoice-sheet td {
+    border: 1px solid var(--border-color);
+    padding: 7px;
+    text-align: left
+}
+
+.invoice-sheet th {
+    background: var(--bg-2)
+}
+
+.invoice-totals {
+    text-align: right
+}
+
+.invoice-toolbar {
+    justify-content: space-between
+}
+
+@media(max-width:767px) {
+    .orders-grid {
+        grid-template-columns: 1fr
+    }
+
+    .orders-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto
+    }
+
+    .orders-chips button {
+        white-space: nowrap
+    }
+
+    .orders-filters label {
+        display: block
+    }
+
+    .orders-actions a {
+        flex-grow: 1;
+        text-align: center
+    }
+}
+
+@page {
+    size: A4;
+    margin: 12mm
+}
+
+@media print {
+    body:has(.invoice-page) * {
+        visibility: hidden
+    }
+
+    body:has(.invoice-page) .invoice-sheet,
+    body:has(.invoice-page) .invoice-sheet * {
+        visibility: visible
+    }
+
+    body:has(.invoice-page) #__next> :not(main),
+    body:has(.invoice-page) .invoice-toolbar {
+        display: none !important
+    }
+
+    .invoice-page,
+    .invoice-sheet {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        background: var(--bg-white) !important;
+        color: var(--color-black) !important
+    }
+
+    .invoice-scroll {
+        overflow: visible
+    }
+
+    .invoice-sheet table {
+        font-size: 9pt
+    }
+
+    .invoice-sheet td,
+    .invoice-sheet th {
+        padding: 4px
+    }
+
+    .invoice-sheet thead {
+        display: table-header-group
+    }
+
+    .invoice-sheet tr,
+    .invoice-totals {
+        break-inside: avoid
+    }
+
+    .invoice-sheet .orders-grid {
+        grid-template-columns: 1fr 1fr
+    }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+    .orders-current:before {
+        animation: orders-pulse 1.8s infinite
+    }
+
+    @keyframes orders-pulse {
+        50% {
+            outline: 4px solid var(--border-color)
+        }
+    }
+}
