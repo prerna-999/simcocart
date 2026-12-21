@@ -330,3 +330,6 @@ a.back-btn:hover{background:var(--color-4);color:var(--color-white)}
 /* no divider lines under the last item on the order page */
 .orders-page .cart-card>.border-bottom:last-child{border-bottom:0!important}
 .orders-page .cart-card>.border-bottom:last-child .orders-item{border-bottom:0}
+
+.orders-page a.start-shop{display:flex;width:fit-content;align-items:center;min-height:44px;margin-top:12px;padding:0 24px;border-radius:999px;background:var(--color-4);color:var(--color-white);font-weight:600}
+.orders-page a.start-shop:hover{background:var(--color-6)}

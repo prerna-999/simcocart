@@ -156,3 +156,10 @@ input.mobile-search-input:focus-visible {
     border-color: var(--primary-color);
     box-shadow: 0 0 0 1px var(--primary-color)
 }
+
+/* text fields on these pages: single blue border on focus, no second outline */
+:is(.orders-page, .account-page, .help-page, .checkout-page) :is(input:not([type=radio]):not([type=checkbox]), select, textarea):focus-visible {
+    outline: none !important;
+    border-color: var(--primary-color) !important;
+    box-shadow: 0 0 0 1px var(--primary-color) !important
+}

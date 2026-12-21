@@ -171,7 +171,7 @@ export default function OrdersPage() {
 
       {!orders.length ? (
         <p>
-          No orders yet. <Link href="/search">Start shopping</Link>
+          No orders yet. <Link href="/search" className="start-shop">Start shopping</Link>
         </p>
       ) : !filtered.length ? (
         <p>
