@@ -6,6 +6,8 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import "../../public/assets/css/components/category.css";
 import "../../public/assets/css/components/cart.css";
 import "../../public/assets/css/components/orders.css";
+import "../../public/assets/css/components/feedback.css";
+import { ToastHost } from "@/components/feedback";
 import { CartContext, useCartState } from "@/components/hooks/useHeaderState";
 import { CatalogContext, useCatalogState } from "@/components/hooks/useHomeCatalog";
 import Header from "@/layout/TopBar";
@@ -20,11 +22,13 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <CatalogContext.Provider value={catalog}>
     <CartContext.Provider value={cart}>
+      <a className="fb-skip-link" href="#main-content">Skip to main content</a>
       <Header />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Component {...pageProps} />
       </main>
       <Footer />
+      <ToastHost />
     </CartContext.Provider>
     </CatalogContext.Provider>
   );

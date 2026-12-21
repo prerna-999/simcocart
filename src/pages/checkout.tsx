@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/feedback";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -254,7 +255,7 @@ export default function CheckoutPage() {
     }
   };
 
-  if (!user || !addresses) return null;
+  if (!user || !addresses) return <PageSkeleton label="Loading checkout…" />;
 
   if (placed.current) {
     return (
@@ -289,7 +290,7 @@ export default function CheckoutPage() {
   );
 
   const addressText = address
-    ? `${address.name}, ${address.line}, ${address.city} – ${address.pincode}, ${address.phone}`
+    ? `${address.name}, ${[address.apartment, address.line, address.city, address.state].filter(Boolean).join(', ')} – ${address.pincode}, ${address.phone}`
     : 'Add an address';
 
   const summaries = [
@@ -331,6 +332,7 @@ export default function CheckoutPage() {
             key={s}
             disabled={busy || i > completed}
             aria-current={i === step ? 'step' : undefined}
+            className={i < step ? 'is-done' : undefined}
             onClick={() => go(i)}
           >
             {i + 1}. {s}
@@ -387,12 +389,12 @@ export default function CheckoutPage() {
                           />
                           <span>
                             <strong>
-                              {a.label} {a.isDefault ? ' · Default' : ''}
+                              {a.label}
                             </strong>
                             <br />
                             {a.name}
                             <br />
-                            {a.line}, {a.city} – {a.pincode}
+                            {[a.apartment, a.line, a.city, a.state].filter(Boolean).join(', ')} – {a.pincode}
                             <br />
                             {a.phone}
                           </span>
@@ -415,7 +417,7 @@ export default function CheckoutPage() {
                       initial={addresses.find((a) => a.id === editing)}
                       isFirst={!addresses.length}
                       defaultName={user}
-                      onCancel={() => setEditing(null)}
+                      onCancel={() => { if (addresses.length) setEditing(null); else void router.push('/cart'); }}
                       onSubmit={(values) => {
                         const id =
                           addresses.find((a) => a.id === editing)?.id ||
@@ -536,7 +538,7 @@ export default function CheckoutPage() {
                 onApply={shared.applyCode}
                 onRemove={shared.removeCoupon}
               />
-              <Link href="/cart">Back to cart</Link>
+              <Link className="back-btn" href="/cart">← Back to cart</Link>
             </>
           )}
         </aside>

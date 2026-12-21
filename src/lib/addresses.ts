@@ -18,6 +18,9 @@ export type Address = {
   line: string;
   city: string;
   pincode: string;
+  apartment?: string;
+  state?: string;
+  email?: string;
   isDefault: boolean;
 };
 

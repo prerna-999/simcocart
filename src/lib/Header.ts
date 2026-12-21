@@ -1,3 +1,4 @@
+import { showToast } from "@/components/feedback";
 import type { Product } from '@/components/hooks/useProductFilters';
 import { getProductBySlug } from '@/data/allProducts';
 
@@ -57,12 +58,24 @@ export function changeCart(slug: string, delta: number, current?: Product, optio
     localStorage.setItem(CART_KEY, JSON.stringify(cart.filter(item => item.qty > 0)));
     window.dispatchEvent(new Event("cart-updated"));
   } catch {
-    window.alert("Could not save your cart. Please enable browser storage.");
+    showToast("Could not save your cart. Please enable browser storage.");
   }
 }
 
-export function setUserName(name: string | null) {
-  if (name) localStorage.setItem(USER_KEY, JSON.stringify({ name }));
+export function readUserDetails(): { email?: string; since?: string; mobile?: string } {
+  try {
+    const user = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    return { email: user?.email, since: user?.since, mobile: user?.mobile };
+  } catch {
+    return {};
+  }
+}
+
+export function setUserName(name: string | null, email?: string, mobile?: string) {
+  if (name) {
+    const old = readUserDetails();
+    localStorage.setItem(USER_KEY, JSON.stringify({ name, email: email ?? old.email, mobile: mobile || old.mobile, since: old.since || new Date().toISOString() }));
+  }
   else localStorage.removeItem(USER_KEY);
   window.dispatchEvent(new Event("user-updated"));
 }

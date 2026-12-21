@@ -5,15 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { Container, Row, Col } from "react-bootstrap";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
-import { fill, useHomeContent } from "../../lib/homeContent";
-import { useAutoCarousel } from "../hooks/useAutoCarousel";
+import { useHomeContent } from "../../lib/homeContent";
+import { useBoundedCarousel } from "../hooks/useBoundedCarousel";
 
 
 const Categories: React.FC = () => {
   const { heading, buttonLabel, items } = useHomeContent().categories;
-  const list = fill(items);
-  const { trackRef, step } = useAutoCarousel<HTMLDivElement>(list.length);
-  if (!list.length) return null;
+  const { trackRef, scrollPage, canPrev, canNext } = useBoundedCarousel<HTMLDivElement>(items.length);
+  const hidden = !canPrev && !canNext ? "hidden" : undefined;
+  if (!items.length) return null;
 
   return (
     <section className="shop-cat-section">
@@ -27,7 +27,9 @@ const Categories: React.FC = () => {
               type="button"
               className="shop-cat-nav-btn"
               aria-label="Scroll left"
-              onClick={() => step(-1)}
+              onClick={() => scrollPage(-1)}
+              disabled={!canPrev}
+              style={{ visibility: hidden }}
             >
               <FaChevronLeft />
             </button>
@@ -35,7 +37,9 @@ const Categories: React.FC = () => {
               type="button"
               className="shop-cat-nav-btn"
               aria-label="Scroll right"
-              onClick={() => step(1)}
+              onClick={() => scrollPage(1)}
+              disabled={!canNext}
+              style={{ visibility: hidden }}
             >
               <FaChevronRight />
             </button>
@@ -43,8 +47,8 @@ const Categories: React.FC = () => {
         </Row>
 
         <div className="shop-cat-track" ref={trackRef}>
-          {[0, 1, 2].flatMap((copy) => list.map((cat, i) => (
-            <div className="shop-cat-card" key={`${copy}-${i}`} aria-hidden={copy !== 1}>
+          {items.map((cat) => (
+            <div className="shop-cat-card" key={cat.id}>
               <p className="shop-cat-card__title">{cat.title}</p>
 
               <div className="shop-cat-card__media">
@@ -58,12 +62,12 @@ const Categories: React.FC = () => {
                 />}
               </div>
 
-              <Link href={cat.link || "/category"} className="shop-now-btn text-decoration-none" tabIndex={copy === 1 ? 0 : -1}>
+              <Link href={cat.link || "/category"} className="shop-now-btn text-decoration-none">
                 <span>{buttonLabel}</span>
                 <FaChevronRight className="shop-now-btn__icon" />
               </Link>
             </div>
-          )))}
+          ))}
         </div>
       </Container>
     </section>

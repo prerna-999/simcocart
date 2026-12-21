@@ -22,7 +22,6 @@
 @import "./about.css";
 @import "./banner.css";
 @import "./_pages.css";
-@import "./_help.css";
 @import "./sell.css";
 @import "./profile.css";
 @import "./became-a-affiliate.css";
@@ -36,3 +35,4 @@
 @import "./category.css";
 @import './account.css';
 @import './orders.css';
+@import './feedback.css';

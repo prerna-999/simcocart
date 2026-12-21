@@ -1,3 +1,4 @@
+import { showToast } from "@/components/feedback";
 import { useEffect, useState } from 'react';
 import type { Product } from './useProductFilters';
 import { allProducts } from '@/data/allProducts';
@@ -26,7 +27,7 @@ export function toggleWishlist(product: Product) {
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(EVENT));
-  } catch { window.alert('Could not save your wishlist. Please enable browser storage.'); }
+  } catch { showToast('Could not save your wishlist. Please enable browser storage.'); }
 }
 
 export function useWishlist() {

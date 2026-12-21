@@ -58,8 +58,9 @@ export default function ReviewForm({ targetType, targetId, onSaved, onCancel, ex
     const prior = existing ?? getUserReview(targetType, targetId, user);
     const saved = submitReview({
       id: prior?.id ?? newReviewId(), targetType, targetId, rating,
-      title: isSeller ? undefined : title.trim() || undefined, text: text.trim(), author: user, at: Date.now(),
-      verified: verifyProductSlug ? hasDeliveredOrder(verifyProductSlug) : false,
+      title: isSeller ? undefined : title.trim() || undefined, text: text.trim(), author: user,
+      at: prior?.at || Date.now(), updatedAt: prior ? Date.now() : undefined,
+      verified: !!prior?.verified || (verifyProductSlug ? hasDeliveredOrder(verifyProductSlug) : false),
     });
     if (!saved) { setFailed(true); return; }
     setMessage(prior ? 'Your review was updated.' : 'Thanks! Your review is posted.');
@@ -112,7 +113,7 @@ export default function ReviewForm({ targetType, targetId, onSaved, onCancel, ex
         <button type="submit" className="product-detail-review-action">
           {existing ? 'Update review' : isSeller ? 'Submit rating' : 'Submit review'}
         </button>
-        {onCancel && <button type="button" className="product-detail-review-more" onClick={onCancel}>Close</button>}
+        {onCancel && <button type="button" className="product-detail-review-more" onClick={onCancel}>{existing ? 'Cancel' : 'Close'}</button>}
       </div>
       {message && <p role="status" className="product-detail-form-success">{message}</p>}
       {failed && <p role="alert" className="product-detail-form-error">Could not save your review. Please enable browser storage and try again.</p>}

@@ -573,7 +573,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  max-width: 1200px;
   margin: 0 auto 20px;
 }
 
@@ -924,3 +923,9 @@
 
 /* long brand names wrap when a logo fails to load */
 .brand-card__logo--text { white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
+
+.shop-cat-track, .offers-showcase__track, .brands-showcase__track { scroll-snap-type: x proximity; cursor: grab; }
+.shop-cat-card, .offer-card-wrap, .brand-card { scroll-snap-align: start; }
+.hero-slider__track, .hero-slider-mobile__track { touch-action: pan-y; cursor: grab; user-select: none; }
+.hero-slider__track:active, .hero-slider-mobile__track:active { cursor: grabbing; }
+.shop-cat-nav-btn:disabled, .offers-showcase__nav-btn:disabled, .brands-showcase__nav-btn:disabled, .hero-slider__arrow:disabled { opacity: 0.4; cursor: default; }

@@ -25,6 +25,7 @@ export default function SignupForm({ onLogin }: { onLogin: () => void }) {
       await sendOtp(mobile);
       sessionStorage.setItem(OTP_MOBILE_KEY, mobile);
       sessionStorage.setItem(OTP_NAME_KEY, fullName.trim());
+      sessionStorage.setItem("simcocart_otp_email", email.trim());
       await router.push({ pathname: "/verify-otp", query: { next: safeNext(router.query.next) || "" } });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send OTP. Try again.");

@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/feedback";
 import { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -27,10 +28,10 @@ export default function OrderSuccess() {
     if (order) title.current?.focus();
   }, [order]);
 
-  if (order === undefined) return null;
+  if (order === undefined) return <PageSkeleton label="Loading order confirmation…" />;
 
   return (
-    <Container className="cart-page">
+    <Container className="cart-page order-success-page">
       <Head>
         <title>Order placed | Simcocart</title>
       </Head>

@@ -1,8 +1,9 @@
+import { PageSkeleton } from "@/components/feedback";
 import { useRef, useState } from 'react';
 import { Alert, Badge, Modal } from 'react-bootstrap';
 import { useAddresses } from '@/components/hooks/useAddresses';
 import {
-  MAX_ADDRESSES, deleteAddress, newAddressId, saveAddress, setDefaultAddress,
+  MAX_ADDRESSES, deleteAddress, newAddressId, saveAddress,
   type Address, type AddressValues,
 } from '@/lib/addresses';
 import AddressForm from './AddressForm';
@@ -18,7 +19,7 @@ export default function Addresses({ userName }: { userName?: string }) {
   const [error, setError] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
 
-  if (!addresses) return null; // Not read from localStorage yet: avoids a hydration mismatch.
+  if (!addresses) return <PageSkeleton label="Loading addresses…" />; // Not read from localStorage yet: avoids a hydration mismatch.
 
   const atLimit = addresses.length >= MAX_ADDRESSES;
   const storageError = 'Could not update your addresses. Please enable browser storage.';
@@ -89,20 +90,15 @@ export default function Addresses({ userName }: { userName?: string }) {
         <article key={address.id} className="cart-card account-address text-break">
           <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
             <Badge bg="secondary">{address.label}</Badge>
-            {address.isDefault && <Badge bg="success">Default</Badge>}
           </div>
           <p className="mb-1"><strong>{address.name}</strong></p>
           <p className="mb-1">{address.phone}</p>
-          <p className="mb-3">{address.line}, {address.city} – {address.pincode}</p>
+          <p className="mb-3">{[address.apartment, address.line, address.city, address.state].filter(Boolean).join(', ')} – {address.pincode}</p>
           <div className="d-flex flex-wrap gap-2">
             <button type="button" className="btn btn-outline-secondary btn-sm" aria-label={`Edit ${address.label} address for ${address.name}`}
               onClick={() => openForm({ address })}>Edit</button>
             <button type="button" className="btn btn-outline-danger btn-sm" aria-label={`Delete ${address.label} address for ${address.name}`}
               onClick={() => askDelete(address)}>Delete</button>
-            {!address.isDefault && (
-              <button type="button" className="btn btn-outline-secondary btn-sm" aria-label={`Set ${address.label} address for ${address.name} as default`}
-                onClick={() => report(setDefaultAddress(address.id), 'Default address updated.')}>Set as default</button>
-            )}
           </div>
         </article>
       ))}
@@ -117,7 +113,6 @@ export default function Addresses({ userName }: { userName?: string }) {
               <p className="mb-2"><strong>{pendingDelete.label}</strong>: {pendingDelete.name}, {pendingDelete.line}, {pendingDelete.city} – {pendingDelete.pincode}</p>
               <p className="mb-0">
                 This cannot be undone.
-                {pendingDelete.isDefault && addresses.length > 1 && ' Your first remaining address will become the default.'}
               </p>
             </>
           )}

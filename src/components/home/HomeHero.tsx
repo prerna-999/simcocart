@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useBoundedSlider } from "../hooks/useBoundedSlider";
 
 interface CarouselSlide {
   id: string;
@@ -28,60 +28,16 @@ interface HomeHeroProps {
   slides?: CarouselSlide[];
   mobileSlides?: CarouselSlide[];
   autoPlayInterval?: number;
-  pauseOnHover?: boolean;
 }
 
 function HomeHero({
   slides = heroSlides,
   mobileSlides = mobileHeroSlides,
-  autoPlayInterval = 1500,
-  pauseOnHover = true,
+  autoPlayInterval = 5000,
 }: HomeHeroProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const slideCount = slides.length;
-
-  const goToNext = useCallback(() => {
-    setActiveIndex((current) => (current + 1) % slideCount);
-  }, [slideCount]);
-
-  const goToPrevious = useCallback(() => {
-    setActiveIndex((current) => (current - 1 + slideCount) % slideCount);
-  }, [slideCount]);
-
-  const goToSlide = useCallback((index: number) => {
-    setActiveIndex(index);
-  }, []);
-
-  useEffect(() => {
-    if (isPaused || slideCount <= 1) return;
-
-    timerRef.current = setInterval(goToNext, autoPlayInterval);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [activeIndex, isPaused, goToNext, autoPlayInterval, slideCount]);
-
-  const [mobileActiveIndex, setMobileActiveIndex] = useState(0);
-  const mobileSlideCount = mobileSlides.length;
-  const isFirstMobileSlide = mobileActiveIndex === 0;
-  const isLastMobileSlide = mobileActiveIndex === mobileSlideCount - 1;
-
-  const goToMobileNext = useCallback(() => {
-    setMobileActiveIndex((current) =>
-      current < mobileSlideCount - 1 ? current + 1 : current
-    );
-  }, [mobileSlideCount]);
-
-  const goToMobilePrevious = useCallback(() => {
-    setMobileActiveIndex((current) => (current > 0 ? current - 1 : current));
-  }, []);
-
-  const goToMobileSlide = useCallback((index: number) => {
-    setMobileActiveIndex(index);
-  }, []);
+  // 790px: keep in step with the .hero-slider-mobile breakpoint in home.css.
+  const desktop = useBoundedSlider(slides.length, autoPlayInterval, "(min-width: 791px)");
+  const mobile = useBoundedSlider(mobileSlides.length, autoPlayInterval, "(max-width: 790px)");
 
   return (
     <>
@@ -89,21 +45,17 @@ function HomeHero({
         className="hero-slider"
         aria-roledescription="carousel"
         aria-label="Featured highlights"
-        onMouseEnter={() => pauseOnHover && setIsPaused(true)}
-        onMouseLeave={() => pauseOnHover && setIsPaused(false)}
+        {...desktop.region}
       >
-        <div
-          className="hero-slider__track"
-          style={{ transform: `translateX(-${activeIndex * 100}%)` }}
-        >
+        <div className="hero-slider__track" {...desktop.track}>
           {slides.map((slide, index) => (
             <div
               key={slide.id}
               className="hero-slider__slide"
-              aria-hidden={index !== activeIndex}
+              aria-hidden={index !== desktop.index}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${index + 1} of ${slideCount}`}
+              aria-label={`${index + 1} of ${slides.length}`}
             >
               <Image
                 src={slide.src}
@@ -120,7 +72,8 @@ function HomeHero({
         <button
           type="button"
           className="hero-slider__arrow hero-slider__arrow--prev"
-          onClick={goToPrevious}
+          onClick={() => desktop.goTo(desktop.index - 1)}
+          disabled={desktop.atStart}
           aria-label="Previous slide"
         >
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -131,7 +84,8 @@ function HomeHero({
         <button
           type="button"
           className="hero-slider__arrow hero-slider__arrow--next"
-          onClick={goToNext}
+          onClick={() => desktop.goTo(desktop.index + 1)}
+          disabled={desktop.atEnd}
           aria-label="Next slide"
         >
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -145,10 +99,10 @@ function HomeHero({
               key={slide.id}
               type="button"
               role="tab"
-              aria-selected={index === activeIndex}
+              aria-selected={index === desktop.index}
               aria-label={`Go to slide ${index + 1}`}
-              className={`hero-slider__dot${index === activeIndex ? " hero-slider__dot--active" : ""}`}
-              onClick={() => goToSlide(index)}
+              className={`hero-slider__dot${index === desktop.index ? " hero-slider__dot--active" : ""}`}
+              onClick={() => desktop.goTo(index)}
             />
           ))}
         </div>
@@ -156,21 +110,19 @@ function HomeHero({
 
       <section
         className="hero-slider-mobile"
+        {...mobile.region}
         aria-roledescription="carousel"
         aria-label="Featured highlights"
       >
-        <div
-          className="hero-slider-mobile__track"
-          style={{ transform: `translateX(-${mobileActiveIndex * 100}%)` }}
-        >
+        <div className="hero-slider-mobile__track" {...mobile.track}>
           {mobileSlides.map((slide, index) => (
             <div
               key={slide.id}
               className="hero-slider-mobile__slide"
-              aria-hidden={index !== mobileActiveIndex}
+              aria-hidden={index !== mobile.index}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${index + 1} of ${mobileSlideCount}`}
+              aria-label={`${index + 1} of ${mobileSlides.length}`}
             >
               <Image
                 src={slide.src}
@@ -187,9 +139,9 @@ function HomeHero({
         <button
           type="button"
           className="hero-slider-mobile__arrow hero-slider-mobile__arrow--prev"
-          onClick={goToMobilePrevious}
+          onClick={() => mobile.goTo(mobile.index - 1)}
           aria-label="Previous slide"
-          disabled={isFirstMobileSlide}
+          disabled={mobile.atStart}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -199,9 +151,9 @@ function HomeHero({
         <button
           type="button"
           className="hero-slider-mobile__arrow hero-slider-mobile__arrow--next"
-          onClick={goToMobileNext}
+          onClick={() => mobile.goTo(mobile.index + 1)}
           aria-label="Next slide"
-          disabled={isLastMobileSlide}
+          disabled={mobile.atEnd}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
             <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -214,10 +166,10 @@ function HomeHero({
               key={slide.id}
               type="button"
               role="tab"
-              aria-selected={index === mobileActiveIndex}
+              aria-selected={index === mobile.index}
               aria-label={`Go to slide ${index + 1}`}
-              className={`hero-slider-mobile__dot${index === mobileActiveIndex ? " hero-slider-mobile__dot--active" : ""}`}
-              onClick={() => goToMobileSlide(index)}
+              className={`hero-slider-mobile__dot${index === mobile.index ? " hero-slider-mobile__dot--active" : ""}`}
+              onClick={() => mobile.goTo(index)}
             />
           ))}
         </div>

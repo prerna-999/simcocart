@@ -67,15 +67,15 @@ export default function InvoiceTemplate({ data: d }: { data: InvoiceData }) {
           <tbody>
             {d.lines.map((l, i) => (
               <tr key={i}>
-                <td>{i + 1}</td>
-                <td>{l.title}</td>
-                <td>{l.hsn || '—'}</td>
-                <td>{l.qty}</td>
-                <td>{m(l.unit)}</td>
-                <td>{m(l.taxable)}</td>
-                <td>{l.rate}%</td>
-                <td>{m(l.tax)}</td>
-                <td>
+                <td data-label="#">{i + 1}</td>
+                <td data-label="Description">{l.title}</td>
+                <td data-label="HSN">{l.hsn || '—'}</td>
+                <td data-label="Qty">{l.qty}</td>
+                <td data-label="Unit price">{m(l.unit)}</td>
+                <td data-label="Taxable value">{m(l.taxable)}</td>
+                <td data-label="GST %">{l.rate}%</td>
+                <td data-label="Tax">{m(l.tax)}</td>
+                <td data-label="Total">
                   {l.title === 'Delivery charges' && !l.total ? 'FREE' : m(l.total)}
                 </td>
               </tr>
@@ -99,12 +99,12 @@ export default function InvoiceTemplate({ data: d }: { data: InvoiceData }) {
           <tbody>
             {d.taxSummary.map((t) => (
               <tr key={t.rate}>
-                <td>{t.rate}%</td>
-                <td>{m(t.taxable)}</td>
-                <td>{m(t.cgst)}</td>
-                <td>{m(t.sgst)}</td>
-                <td>{m(t.igst)}</td>
-                <td>{m(t.tax)}</td>
+                <td data-label="GST %">{t.rate}%</td>
+                <td data-label="Taxable value">{m(t.taxable)}</td>
+                <td data-label="CGST">{m(t.cgst)}</td>
+                <td data-label="SGST">{m(t.sgst)}</td>
+                <td data-label="IGST">{m(t.igst)}</td>
+                <td data-label="Total tax">{m(t.tax)}</td>
               </tr>
             ))}
           </tbody>

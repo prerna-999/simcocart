@@ -136,7 +136,7 @@ export const defaultHeaderConfig: HeaderConfig = {
         title: "Contact us",
         layout: "links",
         items: [
-          { label: "Help & Support", href: "/help-center" },
+          { label: "Help & Support", href: "/help-support" },
           { label: "Feedback & Suggestions", href: "/customer-service" },
         ],
       },

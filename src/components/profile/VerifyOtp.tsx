@@ -1,62 +1,129 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { PageSkeleton } from "@/components/feedback";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ClipboardEvent, FormEvent } from "react";
 import Link from "next/link";
-import { safeNext } from "@/lib/redirect";
 import { useRouter } from "next/router";
-import { Container, Row, Col } from "react-bootstrap";
-import { sendOtp, verifyOtp, OTP_MOBILE_KEY, OTP_NAME_KEY } from "@/lib/otp";
-import { setUserName } from "@/lib/Header";
+import { Container, Row, Col, Spinner } from "react-bootstrap";
+import {
+  sendOtp, verifyOtp, readOtpState, maskMobile, formatCountdown, OtpError, OTP_MOBILE_KEY, OTP_NAME_KEY,
+  OTP_LENGTH, MAX_ATTEMPTS, MAX_RESENDS, RESEND_LOCK_MS,
+} from "@/lib/otp";
+import type { OtpErrorCode, OtpState } from "@/lib/otp";
+import { safeNext } from "@/lib/redirect";
+import { setUserName, readUserName } from "@/lib/Header";
+
+const EMPTY: OtpState = { sentAt: 0, resendAvailableAt: 0, resendCount: 0, attempts: 0, lockedUntil: 0 };
 
 export default function VerifyOtp() {
   const router = useRouter();
+  const next = safeNext(router.query.next);
+  const login = { pathname: "/profile", query: next ? { next } : {} };
+  const input = useRef<HTMLInputElement>(null);
+  const lock = useRef(false);
+  const checked = useRef(false);
+  const wasWaiting = useRef(false);
   const [mobile, setMobile] = useState("");
   const [otp, setOtp] = useState("");
-  const [seconds, setSeconds] = useState(30);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [state, setState] = useState<OtpState>(EMPTY);
+  const [now, setNow] = useState(0);
+  const [busy, setBusy] = useState<"" | "verify" | "resend" | "redirect">("");
+  const [error, setError] = useState<OtpErrorCode | "">("");
+  const [status, setStatus] = useState("");
+  const [fallback, setFallback] = useState("");
+
+  const refresh = useCallback(() => { setState(readOtpState()); setNow(Date.now()); }, []);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem(OTP_MOBILE_KEY);
-    if (saved) setMobile(saved);
-    else if (router.isReady) router.replace({ pathname: "/profile", query: { next: safeNext(router.query.next) || "" } });
+    if (!router.isReady || checked.current) return;
+    checked.current = true;
+    if (readUserName()) { router.replace(next || "/profile"); return; }
+    let saved = "";
+    try { saved = sessionStorage.getItem(OTP_MOBILE_KEY) ?? ""; } catch { /* storage blocked */ }
+    if (!saved) { router.replace(login); return; }
+    setMobile(saved);
+    refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router.isReady, router.query.next, router]);
+  }, [router.isReady]);
+
+  // Countdowns come from stored deadlines, so refresh and background tabs stay correct.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const lockLeft = Math.max(0, state.lockedUntil - now);
+  const limitLeft = state.resendCount >= MAX_RESENDS ? Math.max(0, state.sentAt + RESEND_LOCK_MS - now) : 0;
+  const waitLeft = error === "expired" ? 0 : Math.max(0, state.resendAvailableAt - now);
+  const locked = lockLeft > 0;
 
   useEffect(() => {
-    if (seconds <= 0) return;
-    const timer = setTimeout(() => setSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [seconds]);
+    if (waitLeft > 0) wasWaiting.current = true;
+    else if (wasWaiting.current) { wasWaiting.current = false; setStatus("You can resend the OTP now"); }
+  }, [waitLeft]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
+  useEffect(() => {
+    if (!mobile || locked || busy) return;
+    setError(code => code === "too_many_attempts" ? "" : code);
+    input.current?.focus();
+  }, [mobile, locked, busy]);
+
+  const verify = async (code: string) => {
+    if (lock.current || locked || code.length !== OTP_LENGTH) return;
+    lock.current = true;
+    setBusy("verify"); setError(""); setStatus("");
+    let name = "Shopper";
+    let email = "";
     try {
-      await verifyOtp(mobile, otp);
-      setUserName(sessionStorage.getItem(OTP_NAME_KEY) || "Shopper");
-      await router.replace(safeNext(router.query.next) || "/profile");
-      sessionStorage.removeItem(OTP_MOBILE_KEY);
-      sessionStorage.removeItem(OTP_NAME_KEY);
+      name = sessionStorage.getItem(OTP_NAME_KEY) || name;
+      email = sessionStorage.getItem("simcocart_otp_email") || "";
+    } catch { /* storage blocked */ }
+    try {
+      await verifyOtp(mobile, code);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed. Try again.");
-      setLoading(false);
+      setError(err instanceof OtpError ? err.code : "network");
+      refresh(); setBusy(""); lock.current = false;
+      return;
     }
+    try { sessionStorage.removeItem(OTP_MOBILE_KEY); sessionStorage.removeItem(OTP_NAME_KEY); sessionStorage.removeItem("simcocart_otp_email"); } catch { /* storage blocked */ }
+    setBusy("redirect");
+    setUserName(name, email, mobile);
+    try { await router.replace(next || "/profile"); } catch { setFallback(next || "/profile"); }
   };
 
-  const handleResend = async () => {
-    setError("");
-    setOtp("");
+  const change = (value: string) => {
+    const code = value.replace(/\D/g, "").slice(0, OTP_LENGTH);
+    setOtp(code);
+    setError(current => current === "too_many_attempts" ? current : "");
+    if (code.length === OTP_LENGTH && code !== otp) verify(code);
+  };
+  const paste = (event: ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    change(event.clipboardData.getData("text"));
+  };
+
+  const resend = async () => {
+    setBusy("resend"); setStatus("");
     try {
       await sendOtp(mobile);
-      setSeconds(30);
-    } catch {
-      setError("Could not resend OTP. Try again.");
+      setOtp(""); setError("");
+      setStatus(`A new OTP has been sent to +91 ${maskMobile(mobile)}`);
+    } catch (err) {
+      setError(err instanceof OtpError ? err.code : "network");
     }
+    refresh(); setBusy(""); input.current?.focus();
   };
 
-  if (!mobile) return null;
+  const submit = (event: FormEvent) => { event.preventDefault(); verify(otp); };
+
+  if (!mobile) return <PageSkeleton label="Loading verification…" />;
+
+  const left = MAX_ATTEMPTS - state.attempts;
+  const message = locked ? "Too many wrong attempts." :
+    error === "invalid" ? `That code is incorrect. You have ${left} ${left === 1 ? "attempt" : "attempts"} left.` :
+    error === "expired" ? "This OTP has expired. Request a new one." :
+    error === "network" ? (busy ? "" : "Something went wrong. Please try again.") : "";
 
   return (
     <section className="auth-section">
@@ -64,40 +131,46 @@ export default function VerifyOtp() {
         <Row className="justify-content-center">
           <Col xs={12} sm={10} md={8} lg={5} xl={4}>
             <div className="auth-card">
-              <form className="auth-card-body otp-body mobile-form" onSubmit={handleSubmit}>
+              <form className="auth-card-body otp-body mobile-form" onSubmit={submit} noValidate>
                 <div className="form-head">
                   <h2>Verify OTP</h2>
-                  <p>
-                    Enter the 6-digit code sent to +91 {mobile}. <Link href={{ pathname: "/profile", query: { next: safeNext(router.query.next) || "" } }}>Change number</Link>
-                  </p>
+                  <p>Enter the 6-digit code sent to +91 {maskMobile(mobile)}. <Link href={login}>Change number</Link></p>
                 </div>
 
-                {error && <div className="auth-error" role="alert">{error}</div>}
+                {message && (
+                  <div className="auth-error" role="alert" id="otp-error">
+                    {message}{locked && <span aria-hidden="true"> Try again in {formatCountdown(lockLeft)}.</span>}
+                  </div>
+                )}
 
                 <div className="field-group">
                   <label htmlFor="login-otp">OTP</label>
-                  <input
-                    id="login-otp"
-                    className="otp-input"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    autoFocus
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  />
+                  <div className={"auth-otp" + (message ? " is-invalid" : "")}>
+                    <input ref={input} id="login-otp" className="auth-otp-input" type="text" inputMode="numeric"
+                      autoComplete="one-time-code" maxLength={OTP_LENGTH} pattern="\d{6}" value={otp}
+                      disabled={locked} readOnly={!!busy} aria-invalid={!!message || undefined}
+                      aria-describedby={message ? "otp-error" : undefined}
+                      onChange={event => change(event.target.value)} onPaste={paste} />
+                    {Array.from({ length: OTP_LENGTH }, (_, i) => (
+                      <span key={i} aria-hidden="true" className={"auth-otp-cell" + (i === Math.min(otp.length, OTP_LENGTH - 1) ? " is-current" : "")}>
+                        {otp[i] ?? ""}
+                      </span>
+                    ))}
+                  </div>
+                  {process.env.NODE_ENV !== "production" && <small className="auth-timer">Demo: use 123456</small>}
                 </div>
 
-                <button type="submit" className="login-btn" disabled={otp.length !== 6 || loading}>
-                  {loading ? "Verifying..." : "Verify and login"}
+                <button type="submit" className="login-btn" disabled={otp.length !== OTP_LENGTH || !!busy || locked}>
+                  {(busy === "verify" || busy === "redirect") && <Spinner size="sm" aria-hidden="true" className="me-2" />}
+                  {busy === "redirect" ? "Verified. Redirecting..." : busy === "verify" ? "Verifying..." : "Verify and login"}
                 </button>
+                {fallback && <div className="auth-error" role="alert">We could not open the page. <Link href={fallback}>Continue</Link></div>}
 
-                <p className="switch-text">
-                  {seconds > 0 ? (
-                    `Resend OTP in ${seconds}s`
-                  ) : (
-                    <button type="button" className="auth-link-btn" onClick={handleResend}>Resend OTP</button>
-                  )}
+                <p role="status" className="auth-status">{status}</p>
+                <p className="switch-text auth-timer">
+                  {limitLeft > 0 ? `You have reached the resend limit. Try again in ${formatCountdown(limitLeft)} or change your number.`
+                    : waitLeft > 0 ? <span aria-hidden="true">Resend OTP in {formatCountdown(waitLeft)}</span>
+                    : <button type="button" className="auth-link-btn auth-resend" disabled={!!busy} onClick={resend}>{busy === "resend" ? "Sending..." : "Resend OTP"}</button>}
                 </p>
               </form>
             </div>

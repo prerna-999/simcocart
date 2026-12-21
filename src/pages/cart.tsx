@@ -269,7 +269,7 @@ export default function CartPage() {
                 );
               })}
 
-              <Link href="/search" className="cart-continue">
+              <Link href="/search" className="back-btn cart-continue">
                 ← Continue Shopping
               </Link>
             </div>

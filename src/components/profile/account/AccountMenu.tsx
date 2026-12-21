@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { setUserName } from '@/lib/Header';
 import { ACCOUNT_TABS, TAB_LABELS, tabHref, type AccountTab } from '@/lib/tabs';
 
 // Sidebar on desktop, horizontally scrollable tab strip on mobile (see .account-menu in account.css).
@@ -67,6 +68,7 @@ export default function AccountMenu({ active }: { active: AccountTab }) {
           {TAB_LABELS[tab]}
         </Link>
       ))}
+      <button type="button" className="account-menu-item account-logout" onClick={() => setUserName(null)}>Logout</button>
     </nav>
   );
 }

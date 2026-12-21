@@ -1,3 +1,6 @@
+
+
+
 // "use client";
 // import React, { useEffect, useRef, useState } from "react";
 // import { Row, Col } from "react-bootstrap";
@@ -13,14 +16,13 @@
 // import { defaultHeaderConfig } from "@/data/HeaderData";
 // import type { HeaderConfig } from "@/types/header";
 
+// // The original bag action points to the seller page. Keep custom bag links intact.
 // const sellerHref = defaultHeaderConfig.actions.find(action => action.icon === "bag")?.href;
 // const LABEL_CLASS = { lg: "d-none d-lg-inline", xl: "d-none d-xl-inline" };
 
 // const TopHeader = ({ config }: { config: HeaderConfig }) => {
 //   const delivery = useDelivery();
-//   const orders = config.drawer.sections.find(section => section.layout === "tiles")
-//     ?.items.find(item => item.icon === "truck");
-//   const seller = orders && config.actions.find(action => action.icon === "bag" && action.href === sellerHref);
+//   const seller = config.actions.find(action => action.icon === "bag" && action.href === sellerHref);
 //   const cartCount = useCartCount();
 //   const userName = useUser();
 //   const [showCategory, setShowCategory] = useState(false);
@@ -123,7 +125,7 @@
 
 //         <Col xs="auto" lg={4} className="right-icons icons-col">
 //           {config.actions.map((action) => {
-//             const a = action === seller && orders ? { ...action, label: orders.label, href: orders.href } : action;
+//             const a = action === seller ? { ...action, label: "Seller" } : action;
 //             const showLabel = ["bag", "heart", "cart"].includes(a.icon);
 //             const isCart = a.special === "cart";
 //             return (
@@ -165,10 +167,9 @@
 
 // export default TopHeader;
 
-
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Row, Col } from "react-bootstrap";
+import { Container, Row, Col } from "react-bootstrap";
 import Link from "next/link";
 import Image from "next/image";
 import ProductSearch from "./ProductSearch";
@@ -228,6 +229,7 @@ const TopHeader = ({ config }: { config: HeaderConfig }) => {
 
   return (
     <div className="top-header-wrapper">
+      <Container className="px-0">
       <Row className="align-items-center top-header-row g-0">
         <Col xs="auto" className="d-lg-none">
           <button
@@ -318,6 +320,7 @@ const TopHeader = ({ config }: { config: HeaderConfig }) => {
           })}
         </Col>
       </Row>
+      </Container>
 
       <MobileMenu
         config={config}

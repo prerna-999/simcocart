@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { COUPONS } from "./pricing";
 
 export interface Category { id: number; title: string; image: string; link?: string }
 export interface Offer {
@@ -21,77 +22,15 @@ export const DEFAULT_CONTENT: HomeContent = {
   { id: 4, title: "Toys & Stationery", image: "/assets/img/all-images/home/categories3.avif", link: "/category/toys-stationery" },
   { id: 5, title: "Footwear", image: "/assets/img/all-images/home/categories.avif", link: "/category/footwear" },
   { id: 6, title: "Beauty Wellness", image: "/assets/img/all-images/home/categories1.avif", link: "/category/beauty-wellness" },
-  { id: 7, title: "Electronics", image: "/assets/img/all-images/home/categories2.avif", link: "/category/electronics" },
-  { id: 8, title: "Toys & Stationery", image: "/assets/img/all-images/home/categories3.avif", link: "/category/toys-stationery" },
-  { id: 9, title: "Footwear", image: "/assets/img/all-images/home/categories.avif", link: "/category/footwear" },
-  { id: 10, title: "Beauty Wellness", image: "/assets/img/all-images/home/categories1.avif", link: "/category/beauty-wellness" },
 ] },
-  offers: { heading: "Bank & Wallet Offers", copyLabel: "copy_code", items: [
-  {
-    id: 1,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "warm",
-  },
-  {
-    id: 2,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "blue",
-  },
-  {
-    id: 3,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "red",
-  },
-  {
-    id: 4,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "sky",
-  },
-   {
-    id: 5,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "warm",
-  },
-  {
-    id: 6,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "blue",
-  },
-  {
-    id: 7,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "red",
-  },
-  {
-    id: 8,
-    discount: "GET 10% OFF",
-    condition: "When you spend $20",
-    validity: "Valid for 30 days",
-    code: "FASTFESITVE",
-    gradient: "sky",
-  },
-] },
+  offers: { heading: "Bank & Wallet Offers", copyLabel: "Copy code", items: COUPONS.map((coupon, i): Offer => ({
+    id: i + 1,
+    discount: coupon.type === "percent" ? `GET ${coupon.value}% OFF` : coupon.type === "flat" ? `GET ₹${coupon.value} OFF` : "FREE DELIVERY",
+    condition: coupon.minSubtotal ? `On orders of ₹${coupon.minSubtotal} or more` : "On any order",
+    validity: coupon.maxDiscount ? `Save up to ₹${coupon.maxDiscount}` : "Apply the code in your cart",
+    code: coupon.code,
+    gradient: (["warm", "blue", "red", "sky"] as const)[i % 4],
+  })) },
   brands: {
     heading: "Brands Showcase",
     subtitle: "Explore our top-rated products loved by customers just like you. Find your new favorites today!",
@@ -101,63 +40,42 @@ export const DEFAULT_CONTENT: HomeContent = {
     name: "Hewlett-Packard",
     logo: "https://commons.wikimedia.org/wiki/Special:FilePath/HP_logo_2012.svg",
     rating: 0,
-    reviewCount: 10,
+    reviewCount: 0,
   },
   {
     id: 2,
     name: "NIKE",
     logo: "https://commons.wikimedia.org/wiki/Special:FilePath/Logo_NIKE.svg",
     rating: 0,
-    reviewCount: 10,
+    reviewCount: 0,
   },
   {
     id: 3,
     name: "Reebok",
     logo: "https://commons.wikimedia.org/wiki/Special:FilePath/Reebok_International_logo.svg",
     rating: 0,
-    reviewCount: 10,
+    reviewCount: 0,
   },
   {
     id: 4,
     name: "Van Heusen",
     logo: "",
     rating: 0,
-    reviewCount: 10,
+    reviewCount: 0,
   },
   {
     id: 5,
     name: "Apple",
     logo: "https://commons.wikimedia.org/wiki/Special:FilePath/Apple_logo_black.svg",
     rating: 0,
-    reviewCount: 10,
+    reviewCount: 0,
   },
   {
     id: 6,
     name: "Hennes & Mauritz",
     logo: "https://commons.wikimedia.org/wiki/Special:FilePath/H%26M-Logo.svg",
     rating: 0,
-    reviewCount: 10,
-  },
-  {
-    id: 7,
-    name: "Hewlett-Packard",
-    logo: "https://commons.wikimedia.org/wiki/Special:FilePath/HP_logo_2012.svg",
-    rating: 0,
-    reviewCount: 10,
-  },
-  {
-    id: 8,
-    name: "NIKE",
-    logo: "https://commons.wikimedia.org/wiki/Special:FilePath/Logo_NIKE.svg",
-    rating: 0,
-    reviewCount: 10,
-  },
-  {
-    id: 9,
-    name: "Reebok",
-    logo: "https://commons.wikimedia.org/wiki/Special:FilePath/Reebok_International_logo.svg",
-    rating: 0,
-    reviewCount: 10,
+    reviewCount: 0,
   },
 ],
   },
@@ -203,6 +121,3 @@ function subscribe(listener: () => void) {
 export const useHomeContent = () =>
   useSyncExternalStore(subscribe, () => content, () => DEFAULT_CONTENT);
 
-/** Repeats a short list so the looping carousel still fills the row. */
-export const fill = <T,>(items: T[], min = 8): T[] =>
-  items.length ? Array.from({ length: Math.ceil(min / items.length) }, () => items).flat() : [];

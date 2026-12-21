@@ -1,4 +1,4 @@
-import { readOrders, stepOf } from '@/lib/orders';
+import { readOrders, saveOrder, stepOf } from '@/lib/orders';
 
 // Demo store (browser only). Replace with API calls when the backend is ready.
 const KEY = 'simcocart_reviews';
@@ -15,6 +15,7 @@ export type Review = {
   author: string;
   at: number;
   verified: boolean;
+  updatedAt?: number;
 };
 
 export const REVIEW_RULES = { titleMax: 80, textMin: 10, textMax: 1000 };
@@ -40,7 +41,8 @@ function isReview(value: unknown): value is Review {
   return typeof r.id === 'string' && (r.targetType === 'product' || r.targetType === 'seller')
     && typeof r.targetId === 'string' && typeof r.rating === 'number' && typeof r.text === 'string'
     && typeof r.author === 'string' && typeof r.at === 'number' && typeof r.verified === 'boolean'
-    && (r.title === undefined || typeof r.title === 'string');
+    && (r.title === undefined || typeof r.title === 'string')
+    && (r.updatedAt === undefined || typeof r.updatedAt === 'number');
 }
 
 export function readReviews(): Review[] {
@@ -78,11 +80,39 @@ export function saveReview(review: Review): Review | null {
     const same = (r: Review) => r.id === review.id
       || (r.targetType === review.targetType && r.targetId === review.targetId && sameAuthor(r.author, author));
     const previous = all.find(same);
-    const saved: Review = { ...review, id: previous?.id ?? review.id, title, text, author };
+    // An edit keeps the original date and records when it changed.
+    const saved: Review = { ...review, id: previous?.id ?? review.id, title, text, author,
+      at: previous?.at ?? review.at, updatedAt: previous ? Date.now() : review.updatedAt };
     localStorage.setItem(KEY, JSON.stringify([saved, ...all.filter(r => !same(r))]));
     return saved;
   } catch {
     return null;
+  }
+}
+
+// Demo matching by name. Use the user id when the backend exists.
+export const isOwnReview = (review: Review, user: string | null | undefined) =>
+  !!user && sameAuthor(review.author, user) && !review.id.startsWith('demo-');
+
+/** Removes a review, including its copy inside an old order so it does not come back. */
+export function deleteReview(review: Review): boolean {
+  try {
+    const left = readReviews().filter(r => r.id !== review.id);
+    localStorage.setItem(KEY, JSON.stringify(left));
+    if (review.targetType === 'product') readOrders().forEach(order => {
+      let changed = false;
+      const items = order.items.map(item => {
+        const match = item.review && item.slug === review.targetId
+          && (order.id + item.slug === review.id || sameAuthor(order.address?.name || 'Customer', review.author));
+        if (!match) return item;
+        changed = true;
+        return { ...item, review: undefined };
+      });
+      if (changed) saveOrder({ ...order, items });
+    });
+    return true;
+  } catch {
+    return false;
   }
 }
 

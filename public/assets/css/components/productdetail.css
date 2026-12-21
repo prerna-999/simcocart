@@ -1566,3 +1566,7 @@
         align-self: stretch;
     }
 }
+
+.product-detail-review-own { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--primary-color); }
+.product-detail-review-own-actions { display: flex; gap: 8px; margin-top: 8px; }
+.product-detail-review-own-actions button { min-height: 44px; }

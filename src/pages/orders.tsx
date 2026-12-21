@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/feedback";
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -11,6 +12,7 @@ import {
   type Order,
 } from '@/lib/orders';
 import { StatusBadge, FastestBadge } from '@/components/orders/OrderBadges';
+import { hasReturn } from '@/lib/returns';
 import { useOrdersData } from '@/components/hooks/useOrder';
 
 const chips = ['all', 'active', 'delivered', 'returns', 'fastest'];
@@ -20,7 +22,7 @@ const matches = (o: Order, s: string) =>
   (s === 'active' &&
     ['placed', 'shipped', 'out_for_delivery'].includes(orderStatus(o))) ||
   (s === 'delivered' && orderStatus(o) === 'delivered') ||
-  (s === 'returns' && orderStatus(o) === 'return_requested') ||
+  (s === 'returns' && hasReturn(o)) ||
   (s === 'fastest' && isFastest(o));
 
 export default function OrdersPage() {
@@ -59,7 +61,7 @@ export default function OrdersPage() {
     return () => clearTimeout(timer);
   }, [text, q, router.isReady]);
 
-  if (!orders || !router.isReady) return null;
+  if (!orders || !router.isReady) return <PageSkeleton label="Loading orders…" />;
 
   const cutoff = new Date();
   if (range === '30d') cutoff.setDate(cutoff.getDate() - 30);
@@ -173,8 +175,7 @@ export default function OrdersPage() {
         </p>
       ) : !filtered.length ? (
         <p>
-          No orders match your filters.{' '}
-          <button onClick={clear}>Clear filters</button>
+          No orders match your filters.
         </p>
       ) : (
         filtered.slice(0, limit).map((o) => (
@@ -190,7 +191,7 @@ export default function OrdersPage() {
               {new Date(o.at).toLocaleString('en-IN')} ·{' '}
               {o.paymentLabel || o.payment}
             </p>
-            <StatusBadge status={orderStatus(o)} />{' '}
+            <StatusBadge status={hasReturn(o) ? 'return_requested' : orderStatus(o)} />{' '}
             {isFastest(o) && (
               <>
                 <FastestBadge /> {estimatedDelivery(o)}

@@ -1,3 +1,6 @@
+import { PageSkeleton } from "@/components/feedback";
+import ReturnsCard from '@/components/orders/ReturnsCard';
+import { eligibility, hasReturn } from '@/lib/returns';
 import { useState, type FormEvent } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -28,10 +31,10 @@ export default function OrderDetails() {
   const stored = orders?.find((o) => o.id === id);
   const o =
     stored && updated?.id === id
-      ? { ...stored, items: updated.items, returnReason: updated.returnReason }
+      ? { ...stored, items: updated.items, returns: updated.returns }
       : stored;
 
-  if (!orders || !router.isReady) return null;
+  if (!orders || !router.isReady) return <PageSkeleton label="Loading order details…" />;
 
   if (!o) {
     return (
@@ -61,13 +64,13 @@ export default function OrderDetails() {
         <title>{'Order ' + id + ' | Simcocart'}</title>
       </Head>
 
-      <Link href="/orders">← All orders</Link>
+      <Link className="back-btn" href="/orders">← All orders</Link>
 
       <section className={'cart-card ' + (isFastest(o) ? 'orders-card-fast' : '')}>
         <h1>Order {id}</h1>
         <p>{new Date(o.at).toLocaleString('en-IN')}</p>
         <div role="status">
-          <StatusBadge status={orderStatus(o)} /> {isFastest(o) && <FastestBadge />}
+          <StatusBadge status={hasReturn(o) ? 'return_requested' : orderStatus(o)} /> {isFastest(o) && <FastestBadge />}
         </div>
         <div className="orders-actions">
           <Link href={path + '/invoice'}>View invoice</Link>
@@ -126,6 +129,11 @@ export default function OrderDetails() {
                   {item.options} · Qty {item.qty} · {money(item.price)} each
                 </p>
                 <strong>{money(item.price * item.qty)}</strong>
+                {eligibility(o, item).eligible && (
+                  <div className="orders-actions">
+                    <Link href={path + '/return?item=' + index}>Return or replace</Link>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -206,32 +214,7 @@ export default function OrderDetails() {
         </section>
       </div>
 
-      <section className="cart-card">
-        <h2>Returns</h2>
-        {o.returnReason ? (
-          <p>Return requested: {o.returnReason}. Refund pending.</p>
-        ) : stepOf(o) === 3 ? (
-          <Form
-            className="orders-actions"
-            onSubmit={(e) =>
-              submit(e, (data) => ({
-                ...order,
-                returnReason: String(data.get('reason')),
-              }))
-            }
-          >
-            <Form.Select name="reason" required aria-label="Return reason">
-              <option value="">Return reason</option>
-              <option>Damaged item</option>
-              <option>Wrong item</option>
-              <option>No longer needed</option>
-            </Form.Select>
-            <button>Request return</button>
-          </Form>
-        ) : (
-          <p>Returns available after delivery.</p>
-        )}
-      </section>
+      <ReturnsCard order={o} onChange={setUpdated} />
     </Container>
   );
 }

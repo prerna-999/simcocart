@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getOrderReviews, getReviews, saveReview, sameAuthor } from '@/lib/reviews';
+import { deleteReview, getOrderReviews, getReviews, saveReview, sameAuthor } from '@/lib/reviews';
 import type { Review, ReviewTarget } from '@/lib/reviews';
 
 const EVENT = 'reviews-updated';
@@ -11,6 +11,12 @@ export function submitReview(review: Review): Review | null {
   const saved = saveReview(review);
   if (saved) window.dispatchEvent(new Event(EVENT));
   return saved;
+}
+
+export function removeReview(review: Review): boolean {
+  const removed = deleteReview(review);
+  window.dispatchEvent(new Event(EVENT));
+  return removed;
 }
 
 /** Same id, or same author (the newer store review wins over a review written from /orders). */

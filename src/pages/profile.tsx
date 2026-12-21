@@ -1,3 +1,4 @@
+import { PageSkeleton } from "@/components/feedback";
 import { safeNext } from "@/lib/redirect";
 import { useEffect } from "react";
 import { useRouter } from "next/router";
@@ -7,6 +8,8 @@ import type { NextPage } from "next";
 import AuthProfile from "@/components/profile";
 import AccountMenu from "@/components/profile/account/AccountMenu";
 import Addresses from "@/components/profile/account/Addresses";
+import MyProfile from "@/components/profile/account/MyProfile";
+import MyQueries from "@/components/profile/account/MyQueries";
 import Overview from "@/components/profile/account/Overview";
 import Settings from "@/components/profile/account/Settings";
 import { TAB_PAGES, parseTab } from "@/lib/tabs";
@@ -26,28 +29,15 @@ const ProfilePage: NextPage = () => {
   if (!name) {
     return (
       <>
-        {next && (
-          <p className="text-center mt-3" role="status">
-            Please log in to continue
-            {next === "/checkout"
-              ? " to checkout"
-              : next === "/orders"
-                ? " to orders"
-                : next === "/wishlist"
-                  ? " to wishlist"
-                  : ""}
-            .
-          </p>
-        )}
         <AuthProfile />
       </>
     );
   }
 
-  if (!router.isReady || page) return null;
+  if (!router.isReady || page) return <PageSkeleton label="Loading your account…" />;
 
   return (
-    <Container className="py-4 py-md-5 text-break">
+    <Container className="account-page py-4 py-md-5 text-break">
       <h1 className="product-listing-title mb-4">Hello, {name}</h1>
       <Row className="g-4">
         <Col md={4} lg={3}>
@@ -58,6 +48,10 @@ const ProfilePage: NextPage = () => {
             <Addresses userName={name} />
           ) : tab === "settings" ? (
             <Settings name={name} />
+          ) : tab === "profile" ? (
+            <MyProfile name={name} />
+          ) : tab === "help" ? (
+            <MyQueries />
           ) : (
             <Overview />
           )}

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Container } from "react-bootstrap";
-import { fill, useHomeContent } from "../../lib/homeContent";
-import { useAutoCarousel } from "../hooks/useAutoCarousel";
+import { useHomeContent } from "../../lib/homeContent";
+import { useBoundedCarousel } from "../hooks/useBoundedCarousel";
 
 
 const GiftIllustration: React.FC = () => (
@@ -24,30 +24,31 @@ const GiftIllustration: React.FC = () => (
   </div>
 );
 
-const CopyCodeButton: React.FC<{ code: string; label: string; tabIndex: number }> = ({ code, label, tabIndex }) => {
-  const [copied, setCopied] = useState(false);
+const CopyCodeButton: React.FC<{ code: string; label: string }> = ({ code, label }) => {
+  const [result, setResult] = useState("");
 
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(code);
+      setResult("Copied!");
     } catch {
+      setResult("Copy failed. Select the code.");
     }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
+    window.setTimeout(() => setResult(""), 2500);
   };
 
   return (
-    <button type="button" className="offer-card__copy-btn" onClick={handleCopy} tabIndex={tabIndex}>
-      {copied ? "copied!" : label}
+    <button type="button" className="offer-card__copy-btn" onClick={handleCopy}>
+      <span role="status">{result || label}</span>
     </button>
   );
 };
 
 const BankWalletOffers: React.FC = () => {
   const { heading, copyLabel, items } = useHomeContent().offers;
-  const list = fill(items);
-  const { trackRef, step } = useAutoCarousel<HTMLDivElement>(list.length);
-  if (!list.length) return null;
+  const { trackRef, scrollPage, canPrev, canNext } = useBoundedCarousel<HTMLDivElement>(items.length);
+  const hidden = !canPrev && !canNext ? "hidden" : undefined;
+  if (!items.length) return null;
 
   return (
     <section className="offers-showcase" aria-label="Bank and wallet offers">
@@ -59,7 +60,9 @@ const BankWalletOffers: React.FC = () => {
           <button
             type="button"
             className="offers-showcase__nav-btn"
-            onClick={() => step(-1)}
+            onClick={() => scrollPage(-1)}
+              disabled={!canPrev}
+              style={{ visibility: hidden }}
             aria-label="Previous offers"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -75,7 +78,9 @@ const BankWalletOffers: React.FC = () => {
           <button
             type="button"
             className="offers-showcase__nav-btn"
-            onClick={() => step(1)}
+            onClick={() => scrollPage(1)}
+              disabled={!canNext}
+              style={{ visibility: hidden }}
             aria-label="Next offers"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -93,11 +98,10 @@ const BankWalletOffers: React.FC = () => {
 
       <div className="offers-showcase__viewport">
         <div className="offers-showcase__track" ref={trackRef}>
-          {[0, 1, 2].flatMap((copy) => list.map((offer, i) => (
+          {items.map((offer) => (
             <div
               className="offer-card-wrap"
-              key={`${copy}-${i}`}
-                aria-hidden={copy !== 1}
+              key={offer.id}
             >
               <div className="offer-card">
                 <div className="offer-card__top">
@@ -110,11 +114,11 @@ const BankWalletOffers: React.FC = () => {
                   <span className="offer-card__code">
                     Code : <strong>{offer.code}</strong>
                   </span>
-                  <CopyCodeButton label={copyLabel} code={offer.code} tabIndex={copy === 1 ? 0 : -1} />
+                  <CopyCodeButton label={copyLabel} code={offer.code} />
                 </div>
               </div>
             </div>
-          )))}
+          ))}
         </div>
       </div>
       </Container>
