@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { readUserName } from '@/lib/Header';
 import { readOrders, type Order } from '@/lib/orders';
+import { loginHref } from '@/lib/redirect';
 
 export function useOrdersData(path: string) {
   const router = useRouter();
@@ -12,7 +13,7 @@ export function useOrdersData(path: string) {
 
     if (!readUserName()) {
       setOrders(undefined);
-      void router.replace('/profile?next=' + encodeURIComponent(path));
+      void router.replace(loginHref(path));
       return;
     }
 

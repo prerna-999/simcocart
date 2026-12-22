@@ -15,10 +15,10 @@ type Props = {
   reviews: Review[]; // buyer seller-reviews, newest first
   city?: string;
   area?: string;
-  verifyProductSlug: string;
+  verifySlugs?: string[]; // all products of this seller
 };
 
-export default function SellerReviewsCard({ sellerId, sellerName, rating, reviews, city, area, verifyProductSlug }: Props) {
+export default function SellerReviewsCard({ sellerId, sellerName, rating, reviews, city, area, verifySlugs }: Props) {
   const user = useUser();
   const mine = user ? reviews.find(review => sameAuthor(review.author, user)) : undefined;
   const location = [area, city].filter(Boolean).join(', ');
@@ -37,7 +37,7 @@ export default function SellerReviewsCard({ sellerId, sellerName, rating, review
             ? <div className="product-detail-review-grid">{reviews.slice(0, 3).map(review => <ReviewCard key={review.id} review={review} />)}</div>
             : <p className="product-detail-review-empty">No seller reviews yet.</p>}
           <Link className="product-detail-seller-all-link" href={sellerHref(sellerId) + '#reviews'}>View all seller reviews</Link>
-          <ReviewForm targetType="seller" targetId={sellerId} existing={mine} verifyProductSlug={verifyProductSlug} />
+          <ReviewForm targetType="seller" targetId={sellerId} existing={mine} verifySlugs={verifySlugs} />
         </>
       )}
     </section>

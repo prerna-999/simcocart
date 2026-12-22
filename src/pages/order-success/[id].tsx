@@ -7,6 +7,7 @@ import { Container } from 'react-bootstrap';
 import { readUserName } from '@/lib/Header';
 import { readOrders, money, type Order } from '@/lib/orders';
 import PriceBreakup from '@/components/cart/PriceBreakup';
+import { loginHref } from '@/lib/redirect';
 
 export default function OrderSuccess() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function OrderSuccess() {
     if (!router.isReady) return;
 
     if (!readUserName()) {
-      void router.replace('/profile?next=%2Forders');
+      void router.replace(loginHref('/orders'));
       return;
     }
 

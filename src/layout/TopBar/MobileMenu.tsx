@@ -8,6 +8,8 @@ import { FiX } from "react-icons/fi";
 import { HeaderIcon } from "@/lib/headerIcons";
 import { useUser } from "@/components/hooks/useHeaderState";
 import type { HeaderConfig } from "@/types/header";
+import { accountHref } from "@/lib/redirect";
+import { useLoginHref } from "@/components/hooks/useLoginHref";
 
 interface MobileMenuProps {
   delivery?: ReturnType<typeof useDelivery>;
@@ -19,6 +21,7 @@ interface MobileMenuProps {
 
 const MobileMenu = ({ show, onClose, config, delivery, cartCount }: MobileMenuProps) => {
   const userName = useUser();
+  const loginLink = useLoginHref();
   const { drawer, searchPlaceholder, logo } = config;
 
   if (!show) return null;
@@ -31,7 +34,7 @@ const MobileMenu = ({ show, onClose, config, delivery, cartCount }: MobileMenuPr
         <div className="mobile-menu-header">
           <Link
             className="drawer-logo"
-            href="/profile"
+            href={accountHref("/profile", !!userName, loginLink)}
             aria-label={userName ? `My Account, ${userName}` : "Sign in"}
             onClick={onClose}
           >
@@ -60,7 +63,7 @@ const MobileMenu = ({ show, onClose, config, delivery, cartCount }: MobileMenuPr
                 const showCount = isTile && item.icon === (cart?.icon ?? "cart") && cartCount > 0;
                 return (
                   <li key={item.label}>
-                    <Link href={item.href} onClick={onClose}>
+                    <Link href={accountHref(item.href, !!userName, loginLink)} onClick={onClose}>
                       {section.layout !== "links" && (
                         <span className="drawer-media">
                           {item.image ? (

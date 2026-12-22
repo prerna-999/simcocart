@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { deleteReview, getOrderReviews, getReviews, saveReview, sameAuthor } from '@/lib/reviews';
+import { deleteReview, getOrderReviews, getReviews, saveReview, sameAuthor, setReviewPhotoCount } from '@/lib/reviews';
+import { readAllReviewPhotos, saveReviewPhotos } from '@/lib/reviewPhotos';
 import type { Review, ReviewTarget } from '@/lib/reviews';
 
 const EVENT = 'reviews-updated';
@@ -17,6 +18,30 @@ export function removeReview(review: Review): boolean {
   const removed = deleteReview(review);
   window.dispatchEvent(new Event(EVENT));
   return removed;
+}
+
+/** Saves the photos of a saved review. Throws a friendly error when storage is full. */
+export function submitReviewPhotos(id: string, photos: string[]) {
+  saveReviewPhotos(id, photos);
+  setReviewPhotoCount(id, photos.length);
+  window.dispatchEvent(new Event(EVENT));
+}
+
+/** Photos for a whole list: storage is read once, after render. */
+export function useReviewPhotos(reviews: Review[]): Record<string, string[]> {
+  const [photos, setPhotos] = useState<Record<string, string[]>>({});
+  const key = reviews.map(r => r.id).join(',');
+  useEffect(() => {
+    const sync = () => setPhotos(readAllReviewPhotos());
+    sync();
+    window.addEventListener(EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [key]);
+  return photos;
 }
 
 /** Same id, or same author (the newer store review wins over a review written from /orders). */

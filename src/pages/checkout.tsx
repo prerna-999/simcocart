@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
-import { useCart } from '@/components/hooks/useHeaderState';
+import { CartContext, useCart } from '@/components/hooks/useHeaderState';
+import { clearBuyNow, readBuyNow } from '@/lib/buyNow';
 import { CART_KEY, readUserName } from '@/lib/Header';
 import { money, saveOrder, toItems } from '@/lib/orders';
 import {
@@ -30,10 +31,11 @@ import PaymentOptions, {
   type PaymentHandle,
 } from '@/components/checkout/PaymentOptions';
 import type { PaymentMethod } from '@/lib/payment';
+import { loginHref } from '@/lib/redirect';
 
 const steps = ['Address', 'Delivery', 'Payment', 'Review & Place order'];
 
-export default function CheckoutPage() {
+function CheckoutPage({ buyNow }: { buyNow: boolean }) {
   const router = useRouter(),
     cart = useCart(),
     addresses = useAddresses();
@@ -98,7 +100,7 @@ export default function CheckoutPage() {
     setUser(name);
 
     if (!name) {
-      void router.replace('/profile?next=' + encodeURIComponent('/checkout'));
+      void router.replace(loginHref(router.asPath));
       return;
     }
 
@@ -238,8 +240,11 @@ export default function CheckoutPage() {
 
       placed.current = true;
       const navigation = router.replace('/order-success/' + id);
-      localStorage.removeItem(CART_KEY);
-      window.dispatchEvent(new Event('cart-updated'));
+      if (buyNow) clearBuyNow();
+      else {
+        localStorage.removeItem(CART_KEY);
+        window.dispatchEvent(new Event('cart-updated'));
+      }
       resetCartPrefs();
       await navigation;
     } catch (e) {
@@ -549,5 +554,22 @@ export default function CheckoutPage() {
         {action}
       </div>
     </Container>
+  );
+}
+
+// Buy Now checks out only its own item: every cart hook below reads this provider.
+export default function CheckoutRoute() {
+  const router = useRouter();
+  const cart = useCart();
+  const buyNow = router.query.buyNow === '1';
+  const [lines, setLines] = useState<typeof cart>();
+  useEffect(() => {
+    if (router.isReady) setLines(buyNow ? readBuyNow() : []);
+  }, [router.isReady, buyNow]);
+  if (!lines) return <PageSkeleton label="Loading checkout…" />;
+  return (
+    <CartContext.Provider value={buyNow ? lines : cart}>
+      <CheckoutPage buyNow={buyNow} />
+    </CartContext.Provider>
   );
 }

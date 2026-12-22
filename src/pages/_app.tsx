@@ -6,6 +6,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import "../../public/assets/css/components/category.css";
 import "../../public/assets/css/components/cart.css";
 import "../../public/assets/css/components/orders.css";
+import "../../public/assets/css/components/reviews.css";
 import "../../public/assets/css/components/feedback.css";
 import { ToastHost } from "@/components/feedback";
 import { CartContext, useCartState } from "@/components/hooks/useHeaderState";

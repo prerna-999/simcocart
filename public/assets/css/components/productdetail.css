@@ -1570,3 +1570,53 @@
 .product-detail-review-own { align-self: flex-start; font-size: 12px; font-weight: 600; color: var(--primary-color); }
 .product-detail-review-own-actions { display: flex; gap: 8px; margin-top: 8px; }
 .product-detail-review-own-actions button { min-height: 44px; }
+
+/* ===== Reviews: photos, tags, 44px targets ===== */
+.product-detail-review-action, .product-detail-review-more, .product-detail-review-toolbar select { min-height: 44px; }
+.product-detail-star-picker button { min-width: 44px; min-height: 44px; }
+.product-detail-seller-all-link { display: inline-flex; align-items: center; min-height: 44px; }
+.product-detail-review-form, .product-detail-review-card { min-width: 0; overflow-wrap: anywhere; }
+.product-detail-review-form .product-detail-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 96px; padding: 16px; border: 2px dashed var(--border-color); border-radius: 12px; background: var(--bg-white); color: var(--color-6); text-align: center; }
+.product-detail-review-form .product-detail-drop:is(:hover, .is-over) { border-color: var(--primary-color); }
+.product-detail-drop .product-detail-char-count { margin: 0; }
+.product-detail-form-field .product-detail-form-error:empty { display: none; }
+.product-detail-tags { min-width: 0; margin: 0; padding: 0; border: 0; }
+.product-detail-tags legend { font-size: 16px; }
+.product-detail-review-form .product-detail-tag { min-height: 44px; margin: 0 8px 8px 0; padding: 0 16px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-white); color: var(--color-6); }
+.product-detail-review-form .product-detail-tag[aria-pressed="true"], .product-detail-review-form .product-detail-tag[aria-pressed="true"]:hover { border-color: var(--color-4); background: var(--color-4); color: var(--bg-white); }
+.product-detail-review-form .product-detail-tag:disabled { opacity: .5; }
+.product-detail-tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.product-detail-tag-list li { padding: 2px 10px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--bg-2); font-size: 13px; }
+.product-detail-modal .modal-footer button { min-height: 44px; }
+.product-detail-modal .btn-close { width: 44px; height: 44px; padding: 0; }
+
+/* Delivery box: a divided section, not a card inside the buy-box card */
+.delivery-check {
+    padding: 12px 0;
+    border-block: 1px solid var(--border-color);
+}
+
+/* The buy box makes every button full width; these two must stay compact */
+.product-detail-buy-box button.delivery-check-change,
+.product-detail-buy-box button.delivery-check-submit {
+    width: auto;
+    flex: 0 0 auto;
+}
+
+.delivery-check .input-group .form-control {
+    min-width: 0;
+}
+
+/* Selected option: one 2px line (1px border + 1px inset), same size as unselected */
+.product-detail-page :is(.product-detail-thumbnail-button, .product-detail-variant-button, .product-detail-color-button)[aria-pressed="true"] {
+    border: 1px solid var(--primary-color);
+    box-shadow: inset 0 0 0 1px var(--primary-color);
+}
+
+/* Focus on bordered controls: the ring sits on the border, so no second line */
+.product-detail-page :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea, .product-detail-thumbnail-button, .product-detail-variant-button, .product-detail-color-button, .product-image-wish, .product-detail-review-action, .delivery-check-submit):focus-visible {
+    outline: 2px solid var(--color-4) !important;
+    outline-offset: -1px !important;
+    border-color: var(--color-4);
+    box-shadow: none;
+}

@@ -1,9 +1,9 @@
 import { useId, useMemo, useState } from 'react';
-import { Button, Modal } from 'react-bootstrap';
+import DeleteReviewModal from './DeleteReviewModal';
 import ReviewCard from './ReviewCard';
 import ReviewForm from './ReviewForm';
 import { useUser } from '@/components/hooks/useHeaderState';
-import { removeReview } from '@/components/hooks/useReviews';
+import { removeReview, useReviewPhotos } from '@/components/hooks/useReviews';
 import { isOwnReview } from '@/lib/reviews';
 import type { Review } from '@/lib/reviews';
 
@@ -14,13 +14,14 @@ const compare: Record<Sort, (a: Review, b: Review) => number> = {
   lowest: (a, b) => a.rating - b.rating || b.at - a.at,
 };
 
-type Props = { reviews: Review[]; pageSize?: number; emptyText?: string };
+type Props = { reviews: Review[]; pageSize?: number; emptyText?: string; verifyProductSlug?: string; verifySlugs?: string[] };
 
-export default function ReviewList({ reviews, pageSize = 5, emptyText = 'No reviews yet. Be the first to review this product.' }: Props) {
+export default function ReviewList({ reviews, pageSize = 5, emptyText = 'No reviews yet. Be the first to review this product.', verifyProductSlug, verifySlugs }: Props) {
   const selectId = useId();
   const [sort, setSort] = useState<Sort>('newest');
   const [visible, setVisible] = useState(pageSize);
   const user = useUser();
+  const photos = useReviewPhotos(reviews);
   // The user's own review stays on top, whatever the sort.
   const sorted = useMemo(() => [...reviews].sort((a, b) =>
     Number(isOwnReview(b, user)) - Number(isOwnReview(a, user)) || compare[sort](a, b)), [reviews, sort, user]);
@@ -62,9 +63,10 @@ export default function ReviewList({ reviews, pageSize = 5, emptyText = 'No revi
       <div className="product-detail-review-grid">
         {sorted.slice(0, visible).map(review => editing === review.id ? (
           <ReviewForm key={review.id} targetType={review.targetType} targetId={review.targetId} existing={review} autoFocus
-            onCancel={() => close(review.id)} onSaved={() => { close(review.id); setStatus('Your review was updated.'); }} />
+            verifyProductSlug={verifyProductSlug} verifySlugs={verifySlugs}
+            onCancel={() => close(review.id)} onSaved={(_, photoError) => { if (!photoError) { close(review.id); setStatus('Your review was updated.'); } }} />
         ) : (
-          <ReviewCard key={review.id} review={review} isOwn={isOwnReview(review, user)} focusEdit={returnTo === review.id}
+          <ReviewCard key={review.id} review={review} photos={photos[review.id]} isOwn={isOwnReview(review, user)} focusEdit={returnTo === review.id}
             onEdit={() => { setStatus(''); setReturnTo(''); setEditing(review.id); }}
             onDelete={() => { setStatus(''); setDeleting(review); }} />
         ))}
@@ -74,14 +76,7 @@ export default function ReviewList({ reviews, pageSize = 5, emptyText = 'No revi
           Show more reviews
         </button>
       )}
-      <Modal show={!!deleting} onHide={() => setDeleting(null)} centered aria-labelledby={selectId + '-delete'}>
-        <Modal.Header closeButton><Modal.Title id={selectId + '-delete'}>Delete your review?</Modal.Title></Modal.Header>
-        <Modal.Body>This will remove your rating from the summary. You can write a new review later.</Modal.Body>
-        <Modal.Footer>
-          <Button variant="outline-secondary" onClick={() => setDeleting(null)}>Keep review</Button>
-          <Button variant="danger" onClick={confirmDelete}>Delete review</Button>
-        </Modal.Footer>
-      </Modal>
+      <DeleteReviewModal show={!!deleting} onKeep={() => setDeleting(null)} onDelete={confirmDelete} />
     </div>
   );
 }

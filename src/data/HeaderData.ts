@@ -9,7 +9,7 @@ const navItems: NavItem[] = [
   { label: "Account", href: "/profile" },
   { label: "Best Sellers", href: "/best-sellers" },
   { label: "Mobiles", href: "/mobiles" },
-  { label: "Customer Service", href: "/customer-service" },
+  { label: "Customer Service", href: "/help-support" },
   { label: "New Releases", href: "/new-releases" },
 ];
 
@@ -89,7 +89,7 @@ const menuSections: MenuSection[] = [
     title: "Help & Settings",
     items: [
       { label: "Your Account", href: "/profile" },
-      { label: "Customer Service", href: "/customer-service" },
+      { label: "Customer Service", href: "/help-support" },
       { label: "Sign in", href: "/profile" },
     ],
   },
@@ -137,7 +137,7 @@ export const defaultHeaderConfig: HeaderConfig = {
         layout: "links",
         items: [
           { label: "Help & Support", href: "/help-support" },
-          { label: "Feedback & Suggestions", href: "/customer-service" },
+          { label: "Feedback & Suggestions", href: "/help-support" },
         ],
       },
     ],

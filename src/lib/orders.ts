@@ -7,7 +7,7 @@ export const STEPS = ['Order placed', 'Shipped', 'Out for delivery', 'Delivered'
 // Whole rupees stay as before (₹1,299); paise show two digits (₹152.54).
 export const money = (n: number) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 
-export type Item = { slug: string; title: string; price: number; qty: number; options: string; imageUrl?: string; hsn?: string; gstRate?: number; review?: { rating: number; text: string }; returnable?: boolean };
+export type Item = { slug: string; title: string; price: number; qty: number; options: string; imageUrl?: string; hsn?: string; gstRate?: number; review?: { rating: number; text: string }; returnable?: boolean; sellerId?: string; sellerName?: string };
 export type Order = {
   id: string; at: number; items: Item[]; total: number; fast: boolean; payment: string;
   address: { name: string; phone: string; line: string; city: string; pincode: string };
@@ -18,7 +18,7 @@ export type Order = {
 };
 
 export const toItems = (cart: ReturnType<typeof readCart>): Item[] =>
-  cart.map(({ product, qty, options }) => ({ slug: product.slug, title: product.title, price: product.price, imageUrl: product.imageUrl, qty, options }));
+  cart.map(({ product, qty, options }) => ({ slug: product.slug, title: product.title, price: product.price, imageUrl: product.imageUrl, qty, options, sellerId: product.sellerId, sellerName: product.sellerName }));
 
 export function readOrders(): Order[] {
   try {

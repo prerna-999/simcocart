@@ -3,23 +3,23 @@ import { GetStaticPaths, GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
-import { ChevronDown, Heart, MapPin } from 'lucide-react';
-import ProductModules, {
-  SizeChartLink,
-} from '@/components/comman/ProductCard/ProductModules';
-import { getOptionGroups } from '@/components/comman/ProductCard/OptionsModal';
+import { ChevronDown, Heart } from 'lucide-react';
+import ProductModules from '@/components/comman/ProductCard/ProductModules';
+import SizeChart from '@/components/comman/ProductCard/SizeChart';
+import { getVariantGroups } from '@/data/productOptions';
+import { saveBuyNow } from '@/lib/buyNow';
 import YouMayAlsoLike from '@/components/comman/ProductCard/Like';
-import { useDelivery } from '@/components/hooks/useDelivery';
+import DeliveryCheck from '@/components/comman/ProductCard/DeliveryCheck';
 import { useWishlist, toggleWishlist } from '@/components/hooks/useWishlist';
 import { useCart, useUser } from '@/components/hooks/useHeaderState';
 import { useReviews } from '@/components/hooks/useReviews';
-import { useHomeCatalog } from '@/components/hooks/useHomeCatalog';
+import { useHomeCatalog, useSearchCatalog } from '@/components/hooks/useHomeCatalog';
 import type { Product } from '@/components/hooks/useProductFilters';
-import { getDemoDetails } from '@/data/productDetailDemo';
+import { getDemoDetails, kindOf } from '@/data/productDetailDemo';
 import { allProducts, getProductBySlug } from '@/data/allProducts';
 import { categoryProducts } from '@/data/categoryCatalog';
 import { canAdd, changeCart, getSearchUrl } from '@/lib/Header';
-import { sellerHref } from '@/lib/sellers';
+import { getSeller, sellerHref } from '@/lib/sellers';
 import {
   combineSellerRating,
   sameAuthor,
@@ -71,39 +71,6 @@ const specificationKeys: [string, string][] = [
 
 const list = <T,>(value?: T[]) => (Array.isArray(value) ? value : []);
 
-function DemoDelivery() {
-  const [now, setNow] = useState<Date>();
-  useEffect(() => setNow(new Date()), []);
-  if (!now) return null;
-
-  const day = (offset: number) =>
-    new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() + offset,
-    ).toLocaleDateString('en-IN', {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-    });
-  const minutes = 24 * 60 - (now.getHours() * 60 + now.getMinutes());
-
-  return (
-    <>
-      <p>
-        FREE delivery <strong>{day(2)}</strong>.
-      </p>
-      <p>
-        Or fastest delivery <strong>{day(1)}</strong>. Order within{' '}
-        <span className="product-detail-countdown-text">
-          {Math.floor(minutes / 60)} hrs {minutes % 60} mins
-        </span>
-        .
-      </p>
-    </>
-  );
-}
-
 function SpecificationRows({
   rows,
 }: {
@@ -134,17 +101,27 @@ function ProductView({ product }: { product: DetailProduct }) {
     imageUrl,
   } = product;
   const router = useRouter();
-  const delivery = useDelivery();
   const catalog = useHomeCatalog();
   const quantity = useCart().reduce(
     (sum, line) => (line.product.slug === slug ? sum + line.qty : sum),
     0,
   );
   const [addedOptions, setAddedOptions] = useState<string | null>(null);
-  const colors = list(product.colors);
-  const [color, setColor] = useState(0);
-  const [hoverColor, setHoverColor] = useState<number | null>(null);
-  const shownColor = colors[hoverColor ?? color];
+  const remote =
+    !getProductBySlug(slug) ||
+    (!!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() &&
+      catalog.products.some((item) => item.slug === slug));
+  const groups = getVariantGroups(product, !remote);
+  // Preselect only the product's own values and single choices; the buyer picks the rest.
+  const [selected, setSelected] = useState<Record<string, string>>(() => {
+    const own = [product.color, product.ram, product.storage].map((v) => String(v).replace(/(\d)GB/, '$1 GB'));
+    return Object.fromEntries(groups.flatMap((g) => {
+      const match = g.options.find((o) => own.includes(o.value)) ?? (g.options.length === 1 ? g.options[0] : undefined);
+      return match && match.stock !== 0 ? [[g.label, match.value]] : [];
+    }));
+  });
+  const [error, setError] = useState('');
+  const shownColor = list(product.colors).find((item) => item.name === selected.Colour);
   const gallery = list(shownColor?.images).length
     ? list(shownColor?.images)
     : list(product.images);
@@ -153,24 +130,15 @@ function ProductView({ product }: { product: DetailProduct }) {
   const mainImage = images[activeImage] ?? images[0];
   const [amount, setAmount] = useState(1);
   const wished = useWishlist().some((item) => item.slug === slug);
-  const [selected, setSelected] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      list(product.variants)
-        .filter((group) => list(group.options).length)
-        .map((group) => [group.label, group.options[0]]),
-    ),
-  );
-  const picked: Record<string, string> = {
-    ...selected,
-    ...(colors[color] ? { Colour: colors[color].name } : {}),
-  };
-  const groups = getOptionGroups(product);
-  const ready = groups.every((group) =>
-    group.options.includes(picked[group.label]),
-  );
-  const options = groups
-    .map((group) => group.label + ': ' + picked[group.label])
-    .join(', ');
+  const chosen = groups.flatMap((g) => g.options.filter((o) => o.value === selected[g.label]));
+  const missing = groups.filter((g) => !selected[g.label]).map((g) => g.label);
+  const extra = chosen.reduce((sum, o) => sum + (o.price ?? 0), 0);
+  const unitPrice = price + extra;
+  const stocks = chosen.flatMap((o) => (o.stock === undefined ? [] : [o.stock]));
+  const variantStock = stocks.length ? Math.min(...stocks) : undefined;
+  const inStock = canAdd(product, quantity, amount) && (variantStock === undefined || amount <= variantStock);
+  const options = groups.map((g) => g.label + ': ' + selected[g.label]).join(', ');
+  const kind = kindOf(product);
   const added = addedOptions === options;
 
   // Reviews: demo data + buyer reviews. The summary only changes once buyer reviews exist.
@@ -193,7 +161,16 @@ function ProductView({ product }: { product: DetailProduct }) {
     },
     buyerReviews,
   );
-  const sellerRating = combineSellerRating(product.sellerRating, sellerReviews);
+  // Same base rating and product list as the storefront, so both pages agree.
+  const searchCatalog = useSearchCatalog();
+  const sellerId = product.sellerId;
+  const store = catalog.settings?.sellers?.find((item) => item.id === sellerId);
+  const sellerBase = sellerId ? getSeller(searchCatalog, sellerId, store)?.rating : undefined;
+  const sellerRating = combineSellerRating(sellerBase ?? product.sellerRating, sellerReviews);
+  const sellerSlugs = [
+    slug,
+    ...searchCatalog.filter((item) => sellerId && item.sellerId === sellerId).map((item) => item.slug),
+  ];
   const myReview = user
     ? buyerReviews.find((review) => sameAuthor(review.author, user))
     : undefined;
@@ -209,24 +186,22 @@ function ProductView({ product }: { product: DetailProduct }) {
         product[key] ? [{ label, value: String(product[key]) }] : [],
       );
 
+  const unitMrp = mrp === undefined ? undefined : mrp + extra;
+  const override = { price: unitPrice, mrp: unitMrp, imageUrl: chosen.find((o) => o.image)?.image ?? imageUrl, variantStock };
+  const validate = () => {
+    setError(missing.length ? 'Please select ' + missing.join(', ') + '.' : '');
+    return !missing.length && inStock;
+  };
   const addToCart = () => {
-    if (!ready || !canAdd(product, quantity, amount)) return;
-    const remote =
-      !getProductBySlug(slug) ||
-      (!!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() &&
-        catalog.products.some((item) => item.slug === slug));
-    changeCart(slug, amount, remote ? product : undefined, options);
+    if (!validate()) return;
+    changeCart(slug, amount, remote ? product : undefined, options, override);
     setAddedOptions(options);
   };
-
   const buyNow = () => {
-    if (!added) {
-      if (!ready || !canAdd(product, quantity, amount)) return;
-      addToCart();
-    }
-    router.push('/cart');
+    if (!validate()) return;
+    if (saveBuyNow({ slug, qty: amount, options, override, snapshot: remote ? product : undefined })) void router.push('/checkout?buyNow=1');
+    else setError('Please enable browser storage to use Buy Now.');
   };
-
   return (
     <div className="product-detail-page">
       <Container>
@@ -253,7 +228,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                     <img
                       src={image}
                       alt=""
-                      style={{ filter: shownColor?.filter }}
+                      
                     />
                   </button>
                 ))}
@@ -262,7 +237,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                 {mainImage ? (
                   <img
                     src={mainImage}
-                    style={{ filter: shownColor?.filter }}
+                    
                     alt={title + (shownColor ? ' - ' + shownColor.name : '')}
                   />
                 ) : (
@@ -301,15 +276,15 @@ function ProductView({ product }: { product: DetailProduct }) {
               </div>
               <div className="product-detail-price-block">
                 <span className="product-detail-price">
-                  ₹{price.toLocaleString('en-IN')}
+                  ₹{unitPrice.toLocaleString('en-IN')}
                 </span>
-                {mrp !== undefined && mrp > price && (
+                {unitMrp !== undefined && unitMrp > unitPrice && (
                   <>
                     <span className="product-detail-mrp">
-                      ₹{mrp.toLocaleString('en-IN')}
+                      ₹{unitMrp.toLocaleString('en-IN')}
                     </span>
                     <span className="product-detail-discount">
-                      {Math.round((1 - price / mrp) * 100)}% off
+                      {Math.round((1 - unitPrice / unitMrp) * 100)}% off
                     </span>
                   </>
                 )}
@@ -317,71 +292,32 @@ function ProductView({ product }: { product: DetailProduct }) {
               <p>Inclusive of all taxes</p>
               <ProductModules />
 
-              {colors.length > 0 && (
-                <div>
-                  <p>
-                    Colour: <strong>{shownColor?.name}</strong>
-                  </p>
-                  <div
-                    className="product-detail-color-row"
-                    onMouseLeave={() => setHoverColor(null)}
-                  >
-                    {colors.map((item, index) => (
-                      <button
-                        key={item.name}
-                        type="button"
-                        className="product-detail-color-button"
-                        aria-label={item.name}
-                        aria-pressed={index === color}
-                        onMouseEnter={() => {
-                          setHoverColor(index);
-                          setActiveImage(0);
-                        }}
-                        onFocus={() => {
-                          setHoverColor(index);
-                          setActiveImage(0);
-                        }}
-                        onBlur={() => setHoverColor(null)}
-                        onClick={() => {
-                          setColor(index);
-                          setHoverColor(null);
-                          setActiveImage(0);
-                        }}
-                      >
-                        <img
-                          src={list(item.images)[0] ?? imageUrl}
-                          alt=""
-                          style={{ filter: item.filter }}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {list(product.variants).map(({ label, options }) => (
-                <div key={label} className="product-detail-variant-group">
-                  <strong>{label}:</strong>
-                  {list(options).map((option) => (
+              {groups.map((g) => (
+                <div key={g.label} className="product-detail-variant-group">
+                  <strong>{g.label}:</strong>
+                  {(kind === 'clothing' || kind === 'footwear') && /^(Size|Age)/.test(g.label) && (
+                    <SizeChart type={g.label === 'Age Group' ? 'kids' : kind} selected={selected[g.label]} />
+                  )}
+                  {g.options.map((o) => (
                     <button
-                      key={option}
+                      key={o.value}
                       type="button"
                       className="product-detail-variant-button"
-                      aria-pressed={selected[label] === option}
-                      onClick={() =>
-                        setSelected((current) => ({
-                          ...current,
-                          [label]: option,
-                        }))
-                      }
+                      disabled={o.stock === 0}
+                      aria-pressed={selected[g.label] === o.value}
+                      onClick={() => {
+                        setSelected((current) => ({ ...current, [g.label]: o.value }));
+                        setActiveImage(0);
+                        setAddedOptions(null);
+                        setError('');
+                      }}
                     >
-                      {option}
+                      {o.swatch && <span className="card-options-swatch" style={{ background: o.swatch }} />}
+                      {o.value}
                     </button>
                   ))}
-                  {label === 'Size' && <SizeChartLink />}
                 </div>
               ))}
-
               <p className="product-detail-keep-banner">
                 ✓ Customers usually keep this item.
               </p>
@@ -412,15 +348,9 @@ function ProductView({ product }: { product: DetailProduct }) {
 
             <aside className="product-detail-buy-box">
               <span className="product-detail-price">
-                ₹{price.toLocaleString('en-IN')}
+                ₹{unitPrice.toLocaleString('en-IN')}
               </span>
-              {product.demoDelivery && <DemoDelivery />}
-              <div className="product-detail-location-row" aria-live="polite">
-                <MapPin size={18} aria-hidden />
-                <span>
-                  {delivery.label} {delivery.location}
-                </span>
-              </div>
+              <DeliveryCheck sellerPincode={product.sellerPincode} minutes={product.delivery?.minutes} />
               {list(product.deliveryOptions).map((option) => (
                 <span key={option}>{option}</span>
               ))}
@@ -455,7 +385,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                 <button
                   type="button"
                   className="product-detail-pill-button product-detail-cart-pill"
-                  disabled={!ready || !canAdd(product, quantity, amount)}
+                  disabled={!inStock}
                   onClick={addToCart}
                 >
                   Add to Cart
@@ -465,14 +395,13 @@ function ProductView({ product }: { product: DetailProduct }) {
               <button
                 type="button"
                 className="product-detail-pill-button product-detail-buy-pill"
-                disabled={
-                  !added && (!ready || !canAdd(product, quantity, amount))
-                }
+                disabled={!inStock}
                 onClick={buyNow}
               >
                 Buy Now
               </button>
 
+              {error && <p className="text-danger" role="alert">{error}</p>}
               <dl className="product-detail-seller-list">
                 <dt>Ships from</dt>
                 <dd>Simcocart</dd>
@@ -560,7 +489,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                   onCancel={() => setFormOpen(false)}
                 />
               )}
-              <ReviewList reviews={reviews} />
+              <ReviewList reviews={reviews} verifyProductSlug={slug} />
             </div>
           </div>
         </section>
@@ -573,11 +502,11 @@ function ProductView({ product }: { product: DetailProduct }) {
             reviews={sellerReviews}
             city={product.sellerCity}
             area={product.sellerArea}
-            verifyProductSlug={slug}
+            verifySlugs={sellerSlugs}
           />
         )}
 
-        <YouMayAlsoLike currentProduct={product} allProducts={allProducts} />
+        <YouMayAlsoLike currentProduct={product} />
       </Container>
     </div>
   );

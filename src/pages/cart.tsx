@@ -14,6 +14,7 @@ import { resetCartPrefs, useCartPricing } from '@/lib/cartPrefs';
 import DeliveryOptions from '@/components/cart/DeliveryOptions';
 import CouponBox from '@/components/cart/CouponBox';
 import PriceBreakup from '@/components/cart/PriceBreakup';
+import { loginHref } from '@/lib/redirect';
 
 export default function CartPage() {
   const cart = useCart();
@@ -329,7 +330,7 @@ export default function CartPage() {
                 )}
 
               <Link
-                href={user ? '/checkout' : '/profile?next=%2Fcheckout'}
+                href={user ? '/checkout' : loginHref('/checkout')}
                 className="cart-shop w-100"
               >
                 Place Order

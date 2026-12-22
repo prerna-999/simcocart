@@ -214,10 +214,13 @@ import { Container, Row, Col } from "react-bootstrap";
 import Link from "next/link";
 import type { HeaderConfig, MenuItem } from "@/types/header";
 import { useUser } from "@/components/hooks/useHeaderState";
+import { accountHref } from "@/lib/redirect";
+import { useLoginHref } from "@/components/hooks/useLoginHref";
 
 const HeaderMain = ({ config }: { config: HeaderConfig }) => {
   const { menuSections, navItems } = config;
   const userName = useUser();
+  const loginLink = useLoginHref();
   const [showSidebar, setShowSidebar] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
@@ -284,7 +287,7 @@ const HeaderMain = ({ config }: { config: HeaderConfig }) => {
             {item.label}
           </button>
         ) : (
-          <Link href={item.href ?? "#"} className="sidebar-link" onClick={closeSidebar}>
+          <Link href={accountHref(item.href ?? "#", !!userName, loginLink)} className="sidebar-link" onClick={closeSidebar}>
             {item.label}
           </Link>
         )}
@@ -320,7 +323,7 @@ const HeaderMain = ({ config }: { config: HeaderConfig }) => {
             {navItems.map((item) => (
               <Col key={item.label} xs="auto" className="nav-item-col">
                 {item.href ? (
-                  <Link href={item.href} className="nav-item-text" draggable={false}>
+                  <Link href={accountHref(item.href, !!userName, loginLink)} className="nav-item-text" draggable={false}>
                     {item.label}
                   </Link>
                 ) : (
@@ -347,7 +350,7 @@ const HeaderMain = ({ config }: { config: HeaderConfig }) => {
                 <div className="avatar-icon" />
               </Col>
               <Col xs={8} className="p-0">
-                <Link href="/profile" className="sidebar-greeting" onClick={closeSidebar}>
+                <Link href={accountHref("/profile", !!userName, loginLink)} className="sidebar-greeting" onClick={closeSidebar}>
                   {userName ? `Hello, ${userName.split(" ")[0]}` : "Hello, sign in"}
                 </Link>
               </Col>

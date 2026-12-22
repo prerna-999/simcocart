@@ -14,9 +14,9 @@ export function productHref(slug: string, remote = false) {
 // Price/image/stock of the chosen variant, saved with its cart line
 export interface LineOverride { price: number; mrp?: number; imageUrl?: string; variantStock?: number }
 
-export function readCart() {
+export function readCart(raw?: string) {
   try {
-    const items: { slug: string; qty: number; snapshot?: Product; options?: string; override?: LineOverride }[] = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    const items: { slug: string; qty: number; snapshot?: Product; options?: string; override?: LineOverride }[] = JSON.parse(raw ?? (localStorage.getItem(CART_KEY) || "[]"));
     if (!Array.isArray(items)) return [];
     return items.flatMap(item => {
       if (typeof item?.slug !== "string" || !Number.isSafeInteger(item.qty) || item.qty < 1) return [];

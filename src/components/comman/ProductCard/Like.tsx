@@ -1,27 +1,23 @@
-import Link from 'next/link';
+import { allProducts } from '@/data/allProducts';
+import { categoryProducts } from '@/data/categoryCatalog';
+import { parentOf } from '@/data/productDetailDemo';
 import type { Product } from '@/components/hooks/useProductFilters';
+import ProductGrid from './ProductGrid';
 
-// Minimal "You may also like" row: same category first, then anything else.
-// If you already have your own Like.tsx, keep yours and delete this file.
-export default function YouMayAlsoLike({ currentProduct, allProducts }: { currentProduct: Product; allProducts: Product[] }) {
-  const others = allProducts.filter(p => p.slug && p.slug !== currentProduct.slug);
-  const picks = [
-    ...others.filter(p => p.category === currentProduct.category),
-    ...others.filter(p => p.category !== currentProduct.category),
-  ].slice(0, 4);
+const same = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export default function YouMayAlsoLike({ currentProduct }: { currentProduct: Product }) {
+  const parent = parentOf(currentProduct);
+  const siblings = [...allProducts, ...categoryProducts].filter(
+    (p) => p.slug !== currentProduct.slug && parentOf(p) === parent,
+  );
+  const sameSub = (p: Product) => same(p.category) === same(currentProduct.category);
+  const picks = [...siblings.filter(sameSub), ...siblings.filter((p) => !sameSub(p))].slice(0, 4);
   if (!picks.length) return null;
   return (
     <section className="product-detail-about-section" aria-labelledby="you-may-also-like">
       <h2 id="you-may-also-like">You may also like</h2>
-      <div className="product-detail-review-grid">
-        {picks.map(p => (
-          <Link key={p.slug} href={'/product/' + p.slug} className="product-detail-review-card">
-            {p.imageUrl && <img src={p.imageUrl} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }} />}
-            <strong>{p.title}</strong>
-            <p>₹{p.price.toLocaleString('en-IN')}</p>
-          </Link>
-        ))}
-      </div>
+      <ProductGrid products={picks} />
     </section>
   );
 }

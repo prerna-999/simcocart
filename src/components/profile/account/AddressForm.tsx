@@ -165,7 +165,7 @@ export default function AddressForm({ initial, defaultName = '', onSubmit, onCan
           <Form.Label htmlFor="address-state">State</Form.Label>
           <Form.Select id="address-state" autoComplete="address-level1" value={values.state} isInvalid={!!stateError} onChange={e => set('state', e.target.value)}>
             <option value="">Select state</option>
-            {STATES.map(name => <option key={name}>{name}</option>)}
+            <optgroup label="States (28)">{STATES.slice(0, 28).map(name => <option key={name}>{name}</option>)}</optgroup><optgroup label="Union Territories (8)">{STATES.slice(28).map(name => <option key={name}>{name}</option>)}</optgroup>
           </Form.Select>
           <Form.Control.Feedback type="invalid">{stateError}</Form.Control.Feedback>
         </Col>

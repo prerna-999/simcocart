@@ -149,8 +149,17 @@ export function getCategory(parentSlug: string, subSlug: string) {
 }
 
 export function getFilters(parent: ParentCategory, item: Subcategory): FilterConfig[] {
-  return keysFor(parent, item).map(key => ({ key, label: options[key].label, type: key === 'price' ? 'range' : 'checkbox' }));
+  const rating: FilterConfig = { key: 'rating', label: 'Rating', type: 'checkbox', options: [{ value: '4', label: '4★ & above' }, { value: '3', label: '3★ & above' }] };
+  return [...keysFor(parent, item).map((key): FilterConfig => ({ key, label: options[key].label, type: key === 'price' ? 'range' : 'checkbox' })), rating];
 }
+
+// Dummy delivery and seller location data for testing filters and sorting.
+const logistics = [
+  { delivery: { minutes: 20, quick: true, sameDay: true }, sellerCity: 'Chandigarh', sellerArea: 'Sector 17', sellerPincode: '160017' },
+  { delivery: { minutes: 45, sameDay: true }, sellerCity: 'Chandigarh', sellerArea: 'Sector 22', sellerPincode: '160022' },
+  { delivery: { minutes: 120, sameDay: true }, sellerCity: 'Mohali', sellerArea: 'Phase 7', sellerPincode: '160062' },
+  { delivery: { minutes: 2880 }, sellerCity: 'Ludhiana', sellerArea: 'Model Town', sellerPincode: '141002' },
+];
 
 export const categoryProducts: Product[] = categories.flatMap(parent => parent.subcategories.flatMap(item =>
   Array.from({ length: 8 }, (_, i) => {
@@ -173,6 +182,7 @@ export const categoryProducts: Product[] = categories.flatMap(parent => parent.s
       rating: 3 + (i % 3),
       reviewCount: 12 + i * 9,
       sellerName: 'Simcocart Store',
+      ...logistics[i % logistics.length],
     };
   })));
 

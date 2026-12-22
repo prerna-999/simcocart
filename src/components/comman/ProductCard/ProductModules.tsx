@@ -7,12 +7,6 @@ export const MODULE_ICONS = { return: RotateCcw, truck: Truck, trophy: Trophy, p
 
 type PopupData = Pick<ProductModule, 'heading' | 'description' | 'rows' | 'note'>;
 
-const SIZE_CHART: PopupData = {
-  heading: 'Size Chart', description: 'IN Regular', note: '',
-  rows: [['Brand Size', 'Waist (in)', 'Hip (in)', 'Length (in)'], ['S', '27 - 29', '38', '36'], ['M', '29 - 31', '40', '37'],
-    ['L', '31 - 32', '42', '38'], ['XL', '32 - 34', '44', '39'], ['2XL', '34 - 36', '46', '40']],
-};
-
 function Popup({ data, onClose }: { data: PopupData | null; onClose: () => void }) {
   return (
     <Modal show={!!data} onHide={onClose} centered scrollable>
@@ -28,16 +22,6 @@ function Popup({ data, onClose }: { data: PopupData | null; onClose: () => void 
         {data?.note && <p className="mb-0">{data.note}</p>}
       </Modal.Body>
     </Modal>
-  );
-}
-
-export function SizeChartLink() {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <button type="button" className="product-size-chart-link" onClick={() => setOpen(true)}>Size Chart</button>
-      <Popup data={open ? SIZE_CHART : null} onClose={() => setOpen(false)} />
-    </>
   );
 }
 

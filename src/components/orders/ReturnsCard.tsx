@@ -4,12 +4,20 @@ import { money, readOrders, type Order } from '@/lib/orders';
 import { canCancel, cancelReturn, getReturns, returnTimeline, type ReturnRequest } from '@/lib/returns';
 import { readReturnPhotos } from '@/lib/returnPhotos';
 import { ReturnStatusBadge } from '@/components/orders/OrderBadges';
+import PhotoThumbs from '@/components/reviews/PhotoViewer';
 
 export default function ReturnsCard({ order, onChange }: { order: Order; onChange: (o: Order) => void }) {
   const [target, setTarget] = useState<ReturnRequest>();
   const [, tick] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const [photos, setPhotos] = useState<Record<string, string[]>>({});
   const requests = getReturns(order);
+  const ids = requests.map(r => r.id).join(',');
+
+  // localStorage is browser-only, so read it after render.
+  useEffect(() => {
+    setPhotos(Object.fromEntries(ids.split(',').map(id => [id, readReturnPhotos(id)])));
+  }, [ids]);
 
   useEffect(() => {
     const timer = setInterval(() => tick(n => n + 1), 10000);
@@ -44,9 +52,7 @@ export default function ReturnsCard({ order, onChange }: { order: Order; onChang
               </li>
             ))}
           </ol>
-          <div className="d-flex gap-2 flex-wrap">
-            {readReturnPhotos(r.id).map((src, i) => <img key={i} src={src} alt={`Return photo ${i + 1}`} width={64} height={64} className="object-fit-cover rounded" />)}
-          </div>
+          <PhotoThumbs photos={photos[r.id] ?? []} />
           {canCancel(r) && <button type="button" className="btn btn-outline-danger mt-2" onClick={() => setTarget(r)}>Cancel request<span className="visually-hidden"> for {r.title}</span></button>}
         </article>
       ))}

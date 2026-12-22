@@ -926,3 +926,14 @@
     gap: 30px;
   }
 }
+
+/* Affiliate FAQ spacing (moved from the removed customer-service.css) */
+.faq-section {
+    padding: 80px 0px;
+}
+
+@media (max-width: 767.98px) {
+    .faq-section {
+        padding: 44px 0;
+    }
+}

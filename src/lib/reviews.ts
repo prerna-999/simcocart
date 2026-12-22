@@ -1,4 +1,5 @@
 import { readOrders, saveOrder, stepOf } from '@/lib/orders';
+import { deleteReviewPhotos } from '@/lib/reviewPhotos';
 
 // Demo store (browser only). Replace with API calls when the backend is ready.
 const KEY = 'simcocart_reviews';
@@ -16,7 +17,14 @@ export type Review = {
   at: number;
   verified: boolean;
   updatedAt?: number;
+  photoCount?: number; // product reviews only
+  tags?: string[]; // seller reviews only
+  orderId?: string;
 };
+
+export const SELLER_TAGS = ['Fast delivery', 'Good packaging', 'Genuine product', 'Helpful support', 'Accurate description'];
+export const MAX_SELLER_TAGS = 4;
+const cleanTags = (tags: string[] = []) => SELLER_TAGS.filter(tag => tags.includes(tag)).slice(0, MAX_SELLER_TAGS);
 
 export const REVIEW_RULES = { titleMax: 80, textMin: 10, textMax: 1000 };
 
@@ -42,7 +50,10 @@ function isReview(value: unknown): value is Review {
     && typeof r.targetId === 'string' && typeof r.rating === 'number' && typeof r.text === 'string'
     && typeof r.author === 'string' && typeof r.at === 'number' && typeof r.verified === 'boolean'
     && (r.title === undefined || typeof r.title === 'string')
-    && (r.updatedAt === undefined || typeof r.updatedAt === 'number');
+    && (r.updatedAt === undefined || typeof r.updatedAt === 'number')
+    && (r.photoCount === undefined || typeof r.photoCount === 'number')
+    && (r.tags === undefined || (Array.isArray(r.tags) && r.tags.every(tag => typeof tag === 'string')))
+    && (r.orderId === undefined || typeof r.orderId === 'string');
 }
 
 export function readReviews(): Review[] {
@@ -81,13 +92,21 @@ export function saveReview(review: Review): Review | null {
       || (r.targetType === review.targetType && r.targetId === review.targetId && sameAuthor(r.author, author));
     const previous = all.find(same);
     // An edit keeps the original date and records when it changed.
-    const saved: Review = { ...review, id: previous?.id ?? review.id, title, text, author,
+    const tags = review.targetType === 'seller' ? cleanTags(review.tags) : [];
+    const saved: Review = { ...review, id: previous?.id ?? review.id, title, text, author, tags: tags.length ? tags : undefined,
       at: previous?.at ?? review.at, updatedAt: previous ? Date.now() : review.updatedAt };
     localStorage.setItem(KEY, JSON.stringify([saved, ...all.filter(r => !same(r))]));
     return saved;
   } catch {
     return null;
   }
+}
+
+/** Updates the photo count without marking the review as edited again. */
+export function setReviewPhotoCount(id: string, count: number) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(readReviews().map(r => r.id === id ? { ...r, photoCount: count || undefined } : r)));
+  } catch { /* the photos are saved; the count is only informational */ }
 }
 
 // Demo matching by name. Use the user id when the backend exists.
@@ -99,6 +118,7 @@ export function deleteReview(review: Review): boolean {
   try {
     const left = readReviews().filter(r => r.id !== review.id);
     localStorage.setItem(KEY, JSON.stringify(left));
+    deleteReviewPhotos(review.id);
     if (review.targetType === 'product') readOrders().forEach(order => {
       let changed = false;
       const items = order.items.map(item => {
@@ -131,6 +151,10 @@ export function getOrderReviews(slug: string): Review[] {
 /** True when the user has a delivered order (step 3) that contains this product. */
 export const hasDeliveredOrder = (slug: string) =>
   readOrders().some(order => stepOf(order) === 3 && order.items.some(item => item.slug === slug));
+
+/** True when the user has a delivered order with any of this seller's products. */
+export const hasDeliveredOrderFromSeller = (slugs: string[]) =>
+  readOrders().some(order => stepOf(order) === 3 && order.items.some(item => slugs.includes(item.slug)));
 
 export type RatingSummary = { average: number; count?: number; breakdown: number[] };
 

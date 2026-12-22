@@ -1,11 +1,12 @@
 import { PageSkeleton } from "@/components/feedback";
 import ReturnsCard from '@/components/orders/ReturnsCard';
+import OrderItemReviews from '@/components/orders/OrderItemReviews';
 import { eligibility, hasReturn } from '@/lib/returns';
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Container, Form } from 'react-bootstrap';
+import { Container } from 'react-bootstrap';
 import { useOrdersData } from '@/components/hooks/useOrder';
 import { StatusBadge, FastestBadge } from '@/components/orders/OrderBadges';
 import PriceBreakup from '@/components/cart/PriceBreakup';
@@ -16,8 +17,6 @@ import {
   estimatedDelivery,
   trackingInfo,
   trackingEvents,
-  stepOf,
-  saveOrder,
   type Order,
 } from '@/lib/orders';
 
@@ -45,18 +44,7 @@ export default function OrderDetails() {
     );
   }
 
-  const order = o;
   const info = trackingInfo(o);
-
-  function submit(
-    e: FormEvent<HTMLFormElement>,
-    apply: (data: FormData) => Order,
-  ) {
-    e.preventDefault();
-    const next = apply(new FormData(e.currentTarget));
-    saveOrder(next);
-    setUpdated(next);
-  }
 
   return (
     <Container className="cart-page orders-page">
@@ -74,7 +62,7 @@ export default function OrderDetails() {
         </div>
         <div className="orders-actions">
           <Link href={path + '/invoice'}>View invoice</Link>
-          <Link href="/customer-service">Need help?</Link>
+          <Link href="/help-support">Need help?</Link>
         </div>
       </section>
 
@@ -137,47 +125,7 @@ export default function OrderDetails() {
               </div>
             </div>
 
-            {item.review ? (
-              <p>
-                Your review: {item.review.rating}★ {item.review.text}
-              </p>
-            ) : (
-              stepOf(o) === 3 && (
-                <Form
-                  className="orders-actions"
-                  onSubmit={(e) =>
-                    submit(e, (data) => ({
-                      ...order,
-                      items: order.items.map((it, i) =>
-                        i === index
-                          ? {
-                              ...it,
-                              review: {
-                                rating: Number(data.get('rating')),
-                                text: String(data.get('text')),
-                              },
-                            }
-                          : it,
-                      ),
-                    }))
-                  }
-                >
-                  <Form.Select name="rating" aria-label="Rating">
-                    {[5, 4, 3, 2, 1].map((n) => (
-                      <option key={n} value={n}>
-                        {n}★
-                      </option>
-                    ))}
-                  </Form.Select>
-                  <Form.Control
-                    name="text"
-                    aria-label="Review"
-                    placeholder="Write a review"
-                  />
-                  <button>Save review</button>
-                </Form>
-              )
-            )}
+            <OrderItemReviews order={o} index={index} onChange={setUpdated} />
           </div>
         ))}
       </section>

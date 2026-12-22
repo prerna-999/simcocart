@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -10,6 +10,11 @@ import {
   useHomeCatalog,
   useSearchCatalog,
 } from '@/components/hooks/useHomeCatalog';
+import ReviewForm from '@/components/reviews/ReviewForm';
+import ReviewList from '@/components/reviews/ReviewList';
+import { useReviews } from '@/components/hooks/useReviews';
+import { useUser } from '@/components/hooks/useHeaderState';
+import { combineSellerRating, sameAuthor, SELLER_TAGS } from '@/lib/reviews';
 import { getSeller } from '@/lib/sellers';
 
 const first = (value?: string | string[]) =>
@@ -29,6 +34,17 @@ export default function SellerPage() {
     () => catalog.filter((product) => product.sellerId === id),
     [catalog, id],
   );
+  const user = useUser();
+  const { buyerReviews } = useReviews('seller', seller ? id : '');
+  const ready = isReady && !loading && !error && !!seller;
+
+  // The content appears after "Loading seller", so the browser cannot jump to #reviews by itself.
+  useEffect(() => {
+    if (!ready || window.location.hash !== '#reviews') return;
+    const frame = requestAnimationFrame(() => document.getElementById('reviews')?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [ready, id]);
+
   const pageTitle = (seller?.name ?? 'Seller not found') + ' | Simcocart';
 
   const crumbs = (
@@ -78,6 +94,14 @@ export default function SellerPage() {
 
   const location = [seller.area, seller.city].filter(Boolean).join(', ');
 
+  const rating = combineSellerRating(seller.rating, buyerReviews);
+  const mine = user ? buyerReviews.find((review) => sameAuthor(review.author, user)) : undefined;
+  const slugs = products.map((product) => product.slug);
+  const topTags = SELLER_TAGS
+    .map((tag) => ({ tag, count: buyerReviews.filter((review) => review.tags?.includes(tag)).length }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count);
+
   return (
     <Container className="category-page">
       <Head>
@@ -93,9 +117,8 @@ export default function SellerPage() {
         <div className="seller-header-body">
           <h1 className="product-listing-title">{seller.name}</h1>
           <div className="seller-header-meta">
-            {seller.rating !== undefined && (
-              <SellerRating rating={seller.rating} />
-            )}
+            {rating !== undefined && <SellerRating rating={rating} />}
+            <a className="seller-reviews-link" href="#reviews">Reviews</a>
             {location && (
               <span>
                 <MapPin size={16} aria-hidden /> {location}
@@ -128,6 +151,28 @@ export default function SellerPage() {
         title={'Products from ' + seller.name}
         products={products}
       />
+
+      <section id="reviews" className="seller-reviews-section" aria-labelledby="seller-reviews-heading">
+        <h2 id="seller-reviews-heading">Seller reviews</h2>
+        <div className="seller-reviews-summary">
+          {rating !== undefined && <span><strong>{rating}</strong> out of 5</span>}
+          <span>{buyerReviews.length} {buyerReviews.length === 1 ? 'review' : 'reviews'}</span>
+        </div>
+        {topTags.length > 0 && (
+          <ul className="seller-reviews-tags" aria-label="Most used tags">
+            {topTags.map(({ tag, count }) => <li key={tag}>{tag} ({count})</li>)}
+          </ul>
+        )}
+        <div className="seller-reviews-body">
+          <ReviewForm key={id} targetType="seller" targetId={id} existing={mine} verifySlugs={slugs} />
+          <ReviewList
+            key={'list-' + id}
+            reviews={buyerReviews}
+            verifySlugs={slugs}
+            emptyText="No reviews for this seller yet. Be the first to rate them."
+          />
+        </div>
+      </section>
     </Container>
   );
 }

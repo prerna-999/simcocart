@@ -24,8 +24,8 @@ const memory = (label: string, own: unknown, fallback: number, extra: number): V
   return group(label, [base + ' GB', base * 2 + ' GB'], [0, extra]);
 };
 const sizes = () => {
-  const g = group('Size', ['S', 'M', 'L', 'XL', '2XL'], [0, 0, 0, 0, 100]);
-  g.options[4].stock = 0; // demo: sold out size
+  const g = group('Size', ['XS', 'S', 'M', 'L', 'XL', 'XXL'], [0, 0, 0, 0, 0, 100]);
+  g.options[5].stock = 0; // demo: sold out size
   return g;
 };
 
@@ -41,8 +41,9 @@ function demoGroups(p: Product): VariantGroup[] {
   if (c === 'cameras') return [group('Model', ['Body Only', 'With Lens Kit'], [0, 6000])];
   if (/audio|earbuds|speakers|wearables|smartwatches/.test(c)) return [colour(undefined, p.color)];
 
+  if (d === 'footwear' || /shoe|slipper|sandal|sneaker/.test(c)) return [group('Size (UK)', ['6', '7', '8', '9']), colour(['Black', 'Brown', 'White'], p.color)];
+  if (c === 'power banks') return [colour(['Black', 'Blue', 'White'], p.color)];
   if (d === 'kids') return [group('Age Group', ['2-4 Years', '5-7 Years', '8-10 Years']), colour(['Red', 'Blue', 'Green'], p.color)];
-  if (d === 'footwear' || c === 'slippers') return [group('Size (UK)', ['6', '7', '8', '9']), colour(['Black', 'Brown', 'White'], p.color)];
   if (d === 'men' || d === 'women' || /suits|shirts|t shirts/.test(c)) return [
     sizes(), colour(undefined, p.color),
     ...(p.fitShape ? [group('Fit', ['Slim', 'Regular', 'Relaxed'])] : []),
@@ -63,8 +64,8 @@ function demoGroups(p: Product): VariantGroup[] {
   if (c === 'watches') return [colour(['Black', 'Brown'], p.color, 'Strap Colour')];
   if (d === 'bags-accessories') return [colour(['Black', 'Blue', 'Brown'], p.color), group('Material', ['Fabric', 'Leather'], [0, 500])];
   if (d === 'books') return [group('Format', ['Paperback', 'Hardcover'], [0, 150])];
-  if (c === 'makeup') return [group('Shade', ['Nude', 'Coral', 'Rose'])];
-  if (d === 'beauty-wellness') return [group('Size', ['100 ml', '200 ml'], [0, half])];
+  if (c === 'makeup') return [group('Shade', ['Nude', 'Coral', 'Rose']), group('Net Weight', ['4 g', '8 g'], [0, half])];
+  if (d === 'beauty-wellness') return [group('Volume', ['100 ml', '200 ml'], [0, half])];
   return []; // toys, stationery, gifts: quantity only
 }
 

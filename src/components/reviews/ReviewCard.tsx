@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import StarRating from './StarRating';
+import PhotoThumbs from './PhotoViewer';
 import type { Review } from '@/lib/reviews';
 
 // Review text is rendered as plain text (React escapes it); never use dangerouslySetInnerHTML here.
-type Props = { review: Review; isOwn?: boolean; onEdit?: () => void; onDelete?: () => void; focusEdit?: boolean };
+type Props = { review: Review; isOwn?: boolean; onEdit?: () => void; onDelete?: () => void; focusEdit?: boolean; photos?: string[] };
 
 const format = (at: number) => new Date(at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export default function ReviewCard({ review, isOwn, onEdit, onDelete, focusEdit }: Props) {
+export default function ReviewCard({ review, isOwn, onEdit, onDelete, focusEdit, photos = [] }: Props) {
   const editButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (focusEdit) editButton.current?.focus(); }, [focusEdit]);
   const date = review.at > 0 ? format(review.at) : '';
@@ -24,6 +25,12 @@ export default function ReviewCard({ review, isOwn, onEdit, onDelete, focusEdit 
       </div>
       {review.title && <strong className="product-detail-review-title">{review.title}</strong>}
       <p>{review.text}</p>
+      {review.tags && review.tags.length > 0 && (
+        <ul className="product-detail-tag-list" aria-label="Tags">
+          {review.tags.map(tag => <li key={tag}>{tag}</li>)}
+        </ul>
+      )}
+      <PhotoThumbs photos={photos.slice(0, 4)} label="Review photo" suffix={' by ' + review.author} />
       {review.updatedAt && <small className="product-detail-review-date">Edited on {format(review.updatedAt)}</small>}
       {review.verified && <span className="product-detail-verified-badge">Verified purchase</span>}
       {isOwn && (

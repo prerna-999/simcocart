@@ -181,6 +181,8 @@ import { HeaderIcon } from "@/lib/headerIcons";
 import { useCartCount, useUser } from "@/components/hooks/useHeaderState";
 import { defaultHeaderConfig } from "@/data/HeaderData";
 import type { HeaderConfig } from "@/types/header";
+import { accountHref } from "@/lib/redirect";
+import { useLoginHref } from "@/components/hooks/useLoginHref";
 
 // The original bag action points to the seller page. Keep custom bag links intact.
 const sellerHref = defaultHeaderConfig.actions.find(action => action.icon === "bag")?.href;
@@ -191,6 +193,7 @@ const TopHeader = ({ config }: { config: HeaderConfig }) => {
   const seller = config.actions.find(action => action.icon === "bag" && action.href === sellerHref);
   const cartCount = useCartCount();
   const userName = useUser();
+  const loginLink = useLoginHref();
   const [showCategory, setShowCategory] = useState(false);
   const [categoryValue, setCategoryValue] = useState("");
   const searchCategories = [
@@ -298,7 +301,7 @@ const TopHeader = ({ config }: { config: HeaderConfig }) => {
             return (
               <Link
                 key={a.label}
-                href={a.href}
+                href={accountHref(a.href, !!userName, loginLink)}
                 className={`icon-item ${a.showOn === "desktop" ? "d-none d-lg-flex" : ""}`}
                 aria-label={isCart && cartCount ? `${a.label}, ${cartCount} items` : a.special === "user" && userName ? userName : a.label}
               >
