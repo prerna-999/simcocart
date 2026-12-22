@@ -14,6 +14,7 @@ import {
 } from '@/lib/pricing';
 import { resetCartPrefs, useCartPricing } from '@/lib/cartPrefs';
 import DeliveryOptions from '@/components/cart/DeliveryOptions';
+import DeliveryPreferences, { TIME_SLOTS } from '@/components/checkout/DeliveryPreferences';
 import CouponBox from '@/components/cart/CouponBox';
 import PriceBreakup from '@/components/cart/PriceBreakup';
 import AddressForm from '@/components/profile/account/AddressForm';
@@ -53,6 +54,8 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
 
+  const [slot, setSlot] = useState(TIME_SLOTS[0]),
+    [instructions, setInstructions] = useState('');
   const lock = useRef(false),
     placed = useRef(false),
     pay = useRef<PaymentHandle>(null),
@@ -231,6 +234,8 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
         addressLabel: address.label,
         deliveryMethod: pricing.method,
         eta,
+        deliverySlot: timeSlot,
+        deliveryInstructions: instructions.trim() || undefined,
         pricing,
         couponCode: pricing.couponCode,
         couponDiscount: pricing.couponDiscount,
@@ -286,7 +291,9 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
           <span>
             {product.title}
             <br />
-            {options} × {qty}
+            <small className="checkout-review-item-meta">
+              {options ? options + ' · ' : ''}Qty: {qty}
+            </small>
           </span>
           <strong>{money(product.price * qty)}</strong>
         </div>
@@ -298,13 +305,16 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
     ? `${address.name}, ${[address.apartment, address.line, address.city, address.state].filter(Boolean).join(', ')} – ${address.pincode}, ${address.phone}`
     : 'Add an address';
 
+  const timeSlot = pricing.method === 'fastest' ? undefined : slot;
   const summaries = [
     addressText,
     DELIVERY_METHODS[pricing.method].label +
       ' · ' +
       eta +
       ' · ' +
-      money(pricing.deliveryCharge),
+      money(pricing.deliveryCharge) +
+      (timeSlot ? ' · Slot: ' + timeSlot : '') +
+      (instructions.trim() ? ' · Note: ' + instructions.trim() : ''),
     paymentLabel,
   ];
 
@@ -463,6 +473,13 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
                     }
                     eta={fastEta}
                     legendHidden
+                  />
+                  <DeliveryPreferences
+                    fastest={pricing.method === 'fastest'}
+                    slot={slot}
+                    instructions={instructions}
+                    onSlotChange={setSlot}
+                    onInstructionsChange={setInstructions}
                   />
                   <p role="status">
                     {notice || (checking ? 'Checking delivery…' : '')}

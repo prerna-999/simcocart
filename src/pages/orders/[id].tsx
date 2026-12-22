@@ -86,6 +86,8 @@ export default function OrderDetails() {
         </p>
         {isFastest(o) && <p>Fast-track delivery</p>}
         <p>{estimatedDelivery(o)}</p>
+        {o.deliverySlot && <p>Preferred time slot: {o.deliverySlot}</p>}
+        {o.deliveryInstructions && <p className="orders-delivery-instructions">Delivery instructions: {o.deliveryInstructions}</p>}
         <small>Demo tracking</small>
         <ol className="orders-timeline">
           {trackingEvents(o).map((e, i) => (

@@ -15,6 +15,7 @@ export type Order = {
   paymentLabel?: string; paymentRef?: string; paymentStatus?: 'paid' | 'pending_cod'; deliveryMethod?: import('./pricing').DeliveryMethod; eta?: string; addressLabel?: string; pricing?: import('./pricing').Pricing;
   // Added with the cart price breakup. Orders saved before that do not have them.
   couponCode?: string; couponDiscount?: number; deliveryCharge?: number; gstAmount?: number;
+  deliverySlot?: string; deliveryInstructions?: string;
 };
 
 export const toItems = (cart: ReturnType<typeof readCart>): Item[] =>
