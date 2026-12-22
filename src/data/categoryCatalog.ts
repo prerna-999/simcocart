@@ -17,7 +17,8 @@ const images: Partial<Record<Shape, string[]>> = {
   box: ['home/categories.avif'], bottle: ['home/categories.avif'], phone: ['mobile/samsung.jpg'],
 };
 const demo = (shape: Shape, i = 0) => {
-  const list = images[shape] ?? ['home/combo1.webp'];
+  const list = images[shape];
+  if (!list) return '/assets/img/placeholder-product.svg';
   return dir + list[i % list.length];
 };
 

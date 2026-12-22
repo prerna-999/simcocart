@@ -1,27 +1,28 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useBoundedSlider } from "../hooks/useBoundedSlider";
 
 interface CarouselSlide {
   id: string;
   src: string;
   alt: string;
+  href: string;
 }
 
 const heroSlides: CarouselSlide[] = [
-  { id: "1", src: "/assets/img/all-images/home/banner1.png", alt: "Demo slide one" },
-  { id: "2", src: "/assets/img/all-images/home/banner2.png", alt: "Demo slide two" },
-  { id: "3", src: "/assets/img/all-images/home/banner3.png", alt: "Demo slide three" },
-  { id: "4", src: "/assets/img/all-images/home/banner4.png", alt: "Demo slide four" },
+  { id: "1", src: "/assets/img/all-images/home/banner1.png", alt: "Home essentials, up to 50% off", href: "/category/home-essentials" },
+  { id: "2", src: "/assets/img/all-images/home/banner2.png", alt: "Everyday essentials and groceries", href: "/category/groceries" },
+  { id: "3", src: "/assets/img/all-images/home/banner3.png", alt: "Trending fashion", href: "/category" },
 ];
 
 // Mobile/tablet 
 const mobileHeroSlides: CarouselSlide[] = [
-  { id: "1", src: "/assets/img/all-images/home/tablet-banner-1.png", alt: "Demo slide one" },
-  { id: "2", src: "/assets/img/all-images/home/tablet-banner-2.png", alt: "Demo slide two" },
-  { id: "3", src: "/assets/img/all-images/home/tablet-banner-3.png", alt: "Demo slide three" },
-  { id: "4", src: "/assets/img/all-images/home/tablet-banner-4.png", alt: "Demo slide four" },
+  { id: "1", src: "/assets/img/all-images/home/tablet-banner-1.png", alt: "Smartphone offers", href: "/mobiles" },
+  { id: "2", src: "/assets/img/all-images/home/tablet-banner-2.png", alt: "Summer collection", href: "/category" },
+  { id: "3", src: "/assets/img/all-images/home/tablet-banner-3.png", alt: "Grocery sale", href: "/category/groceries" },
+  { id: "4", src: "/assets/img/all-images/home/tablet-banner-4.png", alt: "Beauty and makeup", href: "/category/beauty-wellness" },
 ];
 
 interface HomeHeroProps {
@@ -57,6 +58,7 @@ function HomeHero({
               aria-roledescription="slide"
               aria-label={`${index + 1} of ${slides.length}`}
             >
+              <Link href={slide.href} tabIndex={index === desktop.index ? 0 : -1}>
               <Image
                 src={slide.src}
                 alt={slide.alt}
@@ -65,6 +67,7 @@ function HomeHero({
                 sizes="100vw"
                 className="hero-slider__image"
               />
+              </Link>
             </div>
           ))}
         </div>
@@ -124,6 +127,7 @@ function HomeHero({
               aria-roledescription="slide"
               aria-label={`${index + 1} of ${mobileSlides.length}`}
             >
+              <Link href={slide.href} tabIndex={index === mobile.index ? 0 : -1}>
               <Image
                 src={slide.src}
                 alt={slide.alt}
@@ -132,6 +136,7 @@ function HomeHero({
                 sizes="100vw"
                 className="hero-slider-mobile__image"
               />
+              </Link>
             </div>
           ))}
         </div>

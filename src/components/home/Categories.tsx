@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Container, Row, Col } from "react-bootstrap";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
@@ -10,7 +9,7 @@ import { useBoundedCarousel } from "../hooks/useBoundedCarousel";
 
 
 const Categories: React.FC = () => {
-  const { heading, buttonLabel, items } = useHomeContent().categories;
+  const { heading, items } = useHomeContent().categories;
   const { trackRef, scrollPage, canPrev, canNext } = useBoundedCarousel<HTMLDivElement>(items.length);
   const hidden = !canPrev && !canNext ? "hidden" : undefined;
   if (!items.length) return null;
@@ -48,25 +47,13 @@ const Categories: React.FC = () => {
 
         <div className="shop-cat-track" ref={trackRef}>
           {items.map((cat) => (
-            <div className="shop-cat-card" key={cat.id}>
-              <p className="shop-cat-card__title">{cat.title}</p>
-
-              <div className="shop-cat-card__media">
-                {cat.image && <Image
-                  unoptimized
-                  src={cat.image}
-                  alt={cat.title}
-                  fill
-                  sizes="(max-width: 576px) 45vw, (max-width: 1024px) 22vw, 15vw"
-                  className="shop-cat-card__img"
-                />}
-              </div>
-
-              <Link href={cat.link || "/category"} className="shop-now-btn text-decoration-none">
-                <span>{buttonLabel}</span>
-                <FaChevronRight className="shop-now-btn__icon" />
-              </Link>
-            </div>
+            <Link href={cat.link || "/category"} className="home-category-item" key={cat.id}>
+              <span className="home-category-media" aria-hidden="true">
+                {cat.title.charAt(0)}
+                {cat.image && <img src={cat.image} alt="" className="home-category-photo" />}
+              </span>
+              <span className="home-category-name">{cat.title}</span>
+            </Link>
           ))}
         </div>
       </Container>

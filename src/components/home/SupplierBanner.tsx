@@ -1,3 +1,4 @@
+import Link from "next/link";
 import React from "react";
 import { Container } from "react-bootstrap";
 
@@ -9,7 +10,7 @@ interface Feature {
 const features: Feature[] = [
   { id: 1, label: "Grow your business 10x" },
   { id: 2, label: "Enjoy 100% Profit" },
-  { id: 3, label: "Enjoy 100% Profit" },
+  { id: 3, label: "Easy seller onboarding" },
 ];
 
 const SupplierBanner: React.FC = () => {
@@ -53,9 +54,9 @@ const SupplierBanner: React.FC = () => {
             ))}
           </div>
 
-          <button type="button" className="cta-button">
+          <Link href="/sell" className="cta-button d-inline-block text-decoration-none">
             Sign Up Now
-          </button>
+          </Link>
         </div>
         </div>
         
