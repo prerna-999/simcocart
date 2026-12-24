@@ -2,7 +2,7 @@ import React from "react";
 import { Container, Row, Col } from "react-bootstrap";
 import { FiArrowRight } from "react-icons/fi";
 
-const SellContact: React.FC = () => {
+const SellContact = ({ onRegister }: { onRegister: (plan?: string) => void }) => {
   return (
     <section className="final-cta-section">
       <Container>
@@ -13,7 +13,7 @@ const SellContact: React.FC = () => {
               <p>Registration takes about 15 minutes. Most sellers go live within a week.</p>
             </Col>
             <Col lg={4} md={12} className="final-cta-btn-col">
-              <button className="sell-register">
+              <button type="button" className="sell-register" onClick={() => onRegister()}>
                 Register as a Seller <FiArrowRight />
               </button>
             </Col>

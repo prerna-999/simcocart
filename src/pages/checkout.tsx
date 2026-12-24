@@ -1,25 +1,22 @@
-import { PageSkeleton } from "@/components/feedback";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
-import { CartContext, useCart } from '@/components/hooks/useHeaderState';
-import { clearBuyNow, readBuyNow } from '@/lib/buyNow';
-import { CART_KEY, readUserName } from '@/lib/Header';
-import { money, saveOrder, toItems } from '@/lib/orders';
-import {
-  computePricing,
-  deliveryDescription,
-  DELIVERY_METHODS,
-} from '@/lib/pricing';
-import { resetCartPrefs, useCartPricing } from '@/lib/cartPrefs';
-import DeliveryOptions from '@/components/cart/DeliveryOptions';
-import DeliveryPreferences, { TIME_SLOTS } from '@/components/checkout/DeliveryPreferences';
+
 import CouponBox from '@/components/cart/CouponBox';
+import DeliveryOptions from '@/components/cart/DeliveryOptions';
 import PriceBreakup from '@/components/cart/PriceBreakup';
-import AddressForm from '@/components/profile/account/AddressForm';
+import DeliveryPreferences, {
+  TIME_SLOTS,
+} from '@/components/checkout/DeliveryPreferences';
+import PaymentOptions, {
+  type PaymentHandle,
+} from '@/components/checkout/PaymentOptions';
+import { PageSkeleton } from '@/components/feedback';
 import { useAddresses } from '@/components/hooks/useAddresses';
 import { useDelivery } from '@/components/hooks/useDelivery';
+import { CartContext, useCart } from '@/components/hooks/useHeaderState';
+import AddressForm from '@/components/profile/account/AddressForm';
 import {
   readAddresses,
   saveAddress,
@@ -28,10 +25,16 @@ import {
   validateAddress,
   type Address,
 } from '@/lib/addresses';
-import PaymentOptions, {
-  type PaymentHandle,
-} from '@/components/checkout/PaymentOptions';
+import { clearBuyNow, readBuyNow } from '@/lib/buyNow';
+import { resetCartPrefs, useCartPricing } from '@/lib/cartPrefs';
+import { CART_KEY, readUserName } from '@/lib/Header';
+import { money, saveOrder, toItems } from '@/lib/orders';
 import type { PaymentMethod } from '@/lib/payment';
+import {
+  computePricing,
+  deliveryDescription,
+  DELIVERY_METHODS,
+} from '@/lib/pricing';
 import { loginHref } from '@/lib/redirect';
 
 const steps = ['Address', 'Delivery', 'Payment', 'Review & Place order'];
@@ -96,7 +99,9 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
       : deliveryDescription('fastest', cart);
 
   const eta =
-    pricing.method === 'fastest' ? fastEta : deliveryDescription('standard', cart);
+    pricing.method === 'fastest'
+      ? fastEta
+      : deliveryDescription('standard', cart);
 
   useEffect(() => {
     const name = readUserName();
@@ -164,7 +169,9 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
   }, []);
 
   const addressValid =
-    !!address && !Object.keys(validateAddress(address)).length && editing === null;
+    !!address &&
+    !Object.keys(validateAddress(address)).length &&
+    editing === null;
 
   const canContinue =
     step === 0
@@ -389,7 +396,8 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
                       <div
                         key={a.id}
                         className={
-                          'cart-option' + (a.id === address?.id ? ' active' : '')
+                          'cart-option' +
+                          (a.id === address?.id ? ' active' : '')
                         }
                       >
                         <label>
@@ -403,13 +411,14 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
                             }}
                           />
                           <span>
-                            <strong>
-                              {a.label}
-                            </strong>
+                            <strong>{a.label}</strong>
                             <br />
                             {a.name}
                             <br />
-                            {[a.apartment, a.line, a.city, a.state].filter(Boolean).join(', ')} – {a.pincode}
+                            {[a.apartment, a.line, a.city, a.state]
+                              .filter(Boolean)
+                              .join(', ')}{' '}
+                            – {a.pincode}
                             <br />
                             {a.phone}
                           </span>
@@ -424,7 +433,9 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
                     ))}
                   </fieldset>
 
-                  {!addresses.length && <p>Add a delivery address to continue</p>}
+                  {!addresses.length && (
+                    <p>Add a delivery address to continue</p>
+                  )}
 
                   {editing !== null || !addresses.length ? (
                     <AddressForm
@@ -432,7 +443,10 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
                       initial={addresses.find((a) => a.id === editing)}
                       isFirst={!addresses.length}
                       defaultName={user}
-                      onCancel={() => { if (addresses.length) setEditing(null); else void router.push('/cart'); }}
+                      onCancel={() => {
+                        if (addresses.length) setEditing(null);
+                        else void router.push('/cart');
+                      }}
                       onSubmit={(values) => {
                         const id =
                           addresses.find((a) => a.id === editing)?.id ||
@@ -529,7 +543,9 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
                   <PriceBreakup pricing={pricing} />
                   <p>
                     By placing this order you agree to the{' '}
-                    <Link href="/terms-and-conditions">Terms and Conditions</Link>
+                    <Link href="/terms-and-conditions">
+                      Terms and Conditions
+                    </Link>
                     .
                   </p>
                 </>
@@ -560,7 +576,9 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
                 onApply={shared.applyCode}
                 onRemove={shared.removeCoupon}
               />
-              <Link className="back-btn" href="/cart">← Back to cart</Link>
+              <Link className="back-btn" href="/cart">
+                ← Back to cart
+              </Link>
             </>
           )}
         </aside>
@@ -574,7 +592,6 @@ function CheckoutPage({ buyNow }: { buyNow: boolean }) {
   );
 }
 
-// Buy Now checks out only its own item: every cart hook below reads this provider.
 export default function CheckoutRoute() {
   const router = useRouter();
   const cart = useCart();

@@ -68,11 +68,9 @@ export default function SearchPage() {
     return popular ? trending(filtered) : filtered;
   }, [q, category, seller, popular, catalog]);
 
-  // The seller and category indexes depend only on the catalog; each keystroke/query only filters them.
   const sellerIndex = useMemo(() => buildSellerIndex(catalog), [catalog]);
   const categoryIndex = useMemo(() => buildCategoryIndex(catalog), [catalog]);
 
-  // Pages that are already scoped (?seller, ?category, ?collection=trending) or have no query stay products only.
   const showTabs = !!q && !seller && !category && !popular;
 
   const sellers = useMemo(
@@ -106,7 +104,6 @@ export default function SearchPage() {
     (q ? 'Results for “' + q + '”' : heading) +
     (category ? ' in ' + category.replaceAll('-', ' ') : '');
 
-  // Shallow replace keeps q, category, seller, collection and the filter params; only ?tab changes.
   const switchTab = (next: Tab) => {
     const rest = { ...router.query };
     delete rest.tab;

@@ -86,7 +86,7 @@
   background: var(--bg-2);
 }
 
-.catalog-section[data-section="fastest"] .product-card-category + .catalog-tag,
+.catalog-section[data-section="fastest"] .product-card-category+.catalog-tag,
 .catalog-offer .catalog-tag {
   background: var(--color-6);
   color: var(--color-white);
@@ -99,7 +99,7 @@
   grid-auto-rows: 1fr;
 }
 
-.catalog-grid > * {
+.catalog-grid>* {
   min-width: 0;
   container-type: inline-size;
 }
@@ -108,7 +108,7 @@
   height: clamp(124px, 83cqi, 222px);
 }
 
-.catalog-grid .product-card-price-block > * {
+.catalog-grid .product-card-price-block>* {
   overflow-wrap: anywhere;
 }
 
@@ -138,7 +138,7 @@
     flex: auto;
   }
 
-  .catalog-grid .product-card-footer > :is(.product-card-add-btn, .product-card-quantity) {
+  .catalog-grid .product-card-footer> :is(.product-card-add-btn, .product-card-quantity) {
     flex: none;
     width: 100%;
     margin: 0;
@@ -260,28 +260,167 @@
 }
 
 /* Filter trigger and drawer (home products) */
-.filter-trigger { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 10px 0; min-height: 44px; font-size: 14px; text-transform: uppercase; color: var(--color-black); }
-.filter-drawer.offcanvas { --bs-offcanvas-width: min(100vw, 460px); border: 0; background: var(--color-white); color: var(--color-black); font-family: var(--font-family); font-size: 14px; }
-.filter-drawer button { border: 0; background: none; padding: 0; color: inherit; }
-.filter-drawer svg { width: 20px; height: 20px; stroke-width: 1.5; }
-.filter-drawer-head { padding: 22px; }
-.filter-drawer-pad { padding-inline: 22px; }
-.filter-drawer .filter-drawer-row { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 48px; text-transform: uppercase; text-align: left; }
-.filter-drawer-price { padding-bottom: 40px; }
-.filter-drawer-option { display: flex; align-items: center; gap: 8px; min-height: 52px; cursor: pointer; }
-.filter-drawer-option input { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 1px solid var(--color-black); }
-.filter-drawer-option input[type="radio"] { border-radius: 50%; }
-.filter-drawer-option input:checked { background: var(--color-black); box-shadow: inset 0 0 0 4px var(--color-white); }
-.filter-drawer-option:has(:disabled) { color: var(--text-color); }
-.filter-drawer-slider { position: relative; height: 32px; margin-top: 6px; }
-.filter-drawer-slider::before, .filter-drawer-slider span { content: ""; position: absolute; top: 15px; height: 3px; }
-.filter-drawer-slider::before { left: 0; right: 0; background: var(--bg-2); }
-.filter-drawer-slider span { background: var(--color-black); }
-.filter-drawer-slider input { position: absolute; inset: 0; width: 100%; margin: 0; appearance: none; background: none; pointer-events: none; }
-.filter-drawer-slider input::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; background: var(--color-black); pointer-events: auto; cursor: pointer; }
-.filter-drawer-slider input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 0; background: var(--color-black); pointer-events: auto; cursor: pointer; }
-.filter-drawer-foot { padding-block: 16px calc(22px + env(safe-area-inset-bottom, 0px)); }
-.filter-drawer .filter-drawer-clear, .filter-drawer .filter-drawer-view { width: 100%; height: 56px; text-transform: uppercase; }
-.filter-drawer .filter-drawer-view { background: var(--color-black); color: var(--color-white); }
-.filter-drawer .filter-drawer-clear { background: var(--bg-2); color: var(--color-black); }
-.filter-drawer .filter-drawer-clear:disabled { color: var(--text-color); }
+.filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 10px 0;
+  min-height: 44px;
+  font-size: 14px;
+  text-transform: uppercase;
+  color: var(--color-black);
+}
+
+.filter-drawer.offcanvas {
+  --bs-offcanvas-width: min(100vw, 460px);
+  border: 0;
+  background: var(--color-white);
+  color: var(--color-black);
+  font-family: var(--font-family);
+  font-size: 14px;
+}
+
+.filter-drawer button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.filter-drawer svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.5;
+}
+
+.filter-drawer-head {
+  padding: 22px;
+}
+
+.filter-drawer-pad {
+  padding-inline: 22px;
+}
+
+.filter-drawer .filter-drawer-row {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.filter-drawer-price {
+  padding-bottom: 40px;
+}
+
+.filter-drawer-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  cursor: pointer;
+}
+
+.filter-drawer-option input {
+  appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--color-black);
+}
+
+.filter-drawer-option input[type="radio"] {
+  border-radius: 50%;
+}
+
+.filter-drawer-option input:checked {
+  background: var(--color-black);
+  box-shadow: inset 0 0 0 4px var(--color-white);
+}
+
+.filter-drawer-option:has(:disabled) {
+  color: var(--text-color);
+}
+
+.filter-drawer-slider {
+  position: relative;
+  height: 32px;
+  margin-top: 6px;
+}
+
+.filter-drawer-slider::before,
+.filter-drawer-slider span {
+  content: "";
+  position: absolute;
+  top: 15px;
+  height: 3px;
+}
+
+.filter-drawer-slider::before {
+  left: 0;
+  right: 0;
+  background: var(--bg-2);
+}
+
+.filter-drawer-slider span {
+  background: var(--color-black);
+}
+
+.filter-drawer-slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+
+.filter-drawer-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: var(--color-black);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.filter-drawer-slider input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--color-black);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.filter-drawer-foot {
+  padding-block: 16px calc(22px + env(safe-area-inset-bottom, 0px));
+}
+
+.filter-drawer .filter-drawer-clear,
+.filter-drawer .filter-drawer-view {
+  width: 100%;
+  height: 56px;
+  text-transform: uppercase;
+}
+
+.filter-drawer .filter-drawer-view {
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.filter-drawer .filter-drawer-clear {
+  background: var(--bg-2);
+  color: var(--color-black);
+}
+
+.filter-drawer .filter-drawer-clear:disabled {
+  color: var(--text-color);
+}

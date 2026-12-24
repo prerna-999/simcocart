@@ -98,7 +98,7 @@
     margin-top: 30px;
 }
 
-.sell-btn{
+.sell-btn {
     background: var(--color-black);
     color: #fff;
     padding: 15px 30px;
@@ -1174,7 +1174,7 @@
 }
 
 .sell-register {
-      background: var(--primary-color);
+    background: var(--primary-color);
     color: #fff;
     padding: 10px 20px;
     border-radius: 40px;
@@ -1205,4 +1205,350 @@
     .final-cta-btn-col {
         text-align: center;
     }
+}
+
+
+
+.modal .form-control.is-invalid:focus {
+    outline: none !important;
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, .2) !important;
+}
+
+
+/* Popup ke inputs: focus par sirf ek border */
+.modal .form-control:focus,
+.modal .form-select:focus {
+    outline: none !important;
+    box-shadow: none !important;
+    border: 1px solid var(--primary-color) !important;
+}
+
+.modal .form-control.is-invalid:focus,
+.modal .form-select.is-invalid:focus {
+    border-color: #dc3545 !important;
+}
+
+/* ===== Seller register success popup ===== */
+.rs {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    padding: 8px 4px;
+}
+
+.rs-tick {
+    width: 92px;
+    height: 92px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #F35C66, #5293F7);
+    animation: rs-pop .5s cubic-bezier(.2, 1.6, .4, 1) both;
+}
+
+.rs-tick path {
+    stroke-dasharray: 60;
+    stroke-dashoffset: 60;
+    animation: rs-draw .5s .35s ease-out forwards;
+}
+
+.rs-bit {
+    position: absolute;
+    top: -14px;
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    opacity: 0;
+    animation: rs-fall 1.8s ease-in forwards;
+}
+
+.rs-steps {
+    display: flex;
+    gap: 8px;
+    margin: 24px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rs-steps li {
+    flex: 1;
+    padding: 12px 6px;
+    border-radius: 14px;
+    background: #F2F7FF;
+    font-size: 14px;
+}
+
+.rs-steps li.on {
+    background: #E7F8EE;
+    font-weight: 600;
+}
+
+.rs-steps b {
+    display: block;
+    font-size: 24px;
+}
+
+.rs-btn {
+    border: 0;
+    border-radius: 30px;
+    padding: 12px 36px;
+    color: #fff;
+    font-weight: 600;
+    background: linear-gradient(90deg, #F35C66, #5293F7);
+}
+
+@keyframes rs-pop {
+    from {
+        transform: scale(0);
+    }
+
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes rs-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes rs-fall {
+    0% {
+        opacity: 1;
+        transform: translateY(0) rotate(0);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translateY(360px) rotate(540deg);
+    }
+}
+
+@media (max-width: 575px) {
+    .rs-steps {
+        flex-direction: column;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .rs-tick,
+    .rs-tick path {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+
+    .rs-bit {
+        display: none;
+    }
+}
+
+.rs-steps li {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+
+/* ===== Seller request status page ===== */
+.seller-status {
+    padding: 40px 16px 56px;
+    text-align: center;
+    background: #F6F8FC;
+}
+
+.seller-status-card {
+    max-width: 560px;
+    margin: 0 auto 20px;
+    overflow: hidden;
+    border: 1px solid #E6EAF2;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(31, 45, 80, .08);
+}
+
+.seller-status-head {
+    padding: 28px 24px;
+    color: #fff;
+    background: linear-gradient(120deg, #D9434F, #3F74D6);
+}
+
+.seller-status-head.approved {
+    background: #17804A;
+}
+
+.seller-status-head.rejected {
+    background: #B02A37;
+}
+
+.seller-status-head h1 {
+    margin: 0 0 6px;
+    color: #fff;
+    font-size: 26px;
+}
+
+.seller-status-head p {
+    margin: 0;
+    color: #fff;
+}
+
+.seller-status-badge {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background: #fff;
+    color: #222;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: capitalize;
+}
+
+.seller-status-body {
+    padding: 24px;
+}
+
+.seller-status-steps {
+    display: flex;
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.seller-status-steps li {
+    position: relative;
+    flex: 1;
+    font-size: 13px;
+    color: #6B7280;
+}
+
+.seller-status-steps li+li::before {
+    content: "";
+    position: absolute;
+    top: 17px;
+    right: calc(50% + 24px);
+    width: calc(100% - 48px);
+    height: 2px;
+    background: #E2E7F0;
+}
+
+.seller-status-steps li.done+li::before {
+    background: #22A35A;
+}
+
+.seller-status-steps span {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin: 0 auto 8px;
+    border: 2px solid #E2E7F0;
+    border-radius: 50%;
+    font-weight: 600;
+}
+
+.seller-status-steps li.done span {
+    border-color: #22A35A;
+    background: #22A35A;
+    color: #fff;
+}
+
+.seller-status-steps li.current {
+    color: #222;
+    font-weight: 600;
+}
+
+.seller-status-steps li.current span {
+    border-color: #E0A100;
+    background: #FFF4D6;
+    color: #7A5200;
+}
+
+.seller-status-details {
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #F6F8FC;
+}
+
+.seller-status-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+}
+
+.seller-status-details div+div {
+    border-top: 1px solid #E6EAF2;
+}
+
+.seller-status-details dt {
+    font-weight: 400;
+    color: #6B7280;
+}
+
+.seller-status-details dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.seller-status form {
+    display: flex;
+    gap: 8px;
+}
+
+.seller-status form .form-control {
+    min-width: 0;
+    border-radius: 999px;
+    padding: 10px 18px;
+}
+
+.seller-status-btn {
+    flex: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 22px;
+    color: #fff;
+    font-weight: 600;
+    background: linear-gradient(90deg, #D9434F, #3F74D6);
+}
+
+.seller-status-btn:disabled {
+    opacity: .6;
+}
+
+@media (max-width: 420px) {
+    .seller-status form {
+        flex-direction: column;
+    }
+}
+
+.seller-status-body>*+* {
+    margin-top: 20px;
+}
+
+.seller-status .form-control:focus,
+.seller-status .form-control:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+    border: 1px solid #D9434F !important;
+}
+
+.seller-status>a {
+    display: inline-block;
+    padding: 10px 24px;
+    border: 1px solid #D9434F;
+    border-radius: 999px;
+    background: #fff;
+    color: #D9434F;
+    font-weight: 600;
+}
+
+.seller-status>a:hover {
+    background: #D9434F;
+    color: #fff;
 }

@@ -10,9 +10,17 @@ export const CATEGORIES = [
 ] as const;
 
 export interface Query {
-  id: string; name: string; email: string; mobile: string; orderId: string;
-  category: string; subject: string; message: string; files: string[];
-  status: 'Open' | 'Closed'; at: string;
+  id: string;
+  name: string;
+  email: string;
+  mobile: string;
+  orderId: string;
+  category: string;
+  subject: string;
+  message: string;
+  files: string[];
+  status: 'Open' | 'Closed';
+  at: string;
 }
 
 const KEY = 'simcocart_queries';
@@ -28,7 +36,12 @@ export function readQueries(): Query[] {
 
 export function addQuery(data: Omit<Query, 'id' | 'status' | 'at'>) {
   const now = new Date();
-  const query: Query = { ...data, id: `SC-${now.getFullYear()}-${String(now.getTime()).slice(-6)}`, status: 'Open', at: now.toISOString() };
+  const query: Query = {
+    ...data,
+    id: `SC-${now.getFullYear()}-${String(now.getTime()).slice(-6)}`,
+    status: 'Open',
+    at: now.toISOString(),
+  };
   localStorage.setItem(KEY, JSON.stringify([query, ...readQueries()]));
   return query;
 }

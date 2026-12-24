@@ -8,7 +8,6 @@ export type NavItem = { label: string; href?: string; action?: "categories" };
 
 export type MenuSection = { title: string; items: MenuItem[]; visibleCount?: number };
 
-/* One link inside the mobile/tablet toggle drawer. `image` (URL) wins over `icon` (key). */
 export type DrawerItem = { label: string; href: string; icon?: string; image?: string };
 
 export type DrawerSection = {
@@ -17,7 +16,6 @@ export type DrawerSection = {
   items: DrawerItem[];
 };
 
-/* Right side icons of the header (bag, heart, cart, account...) */
 export type HeaderAction = {
   label: string;
   href: string;
@@ -27,7 +25,6 @@ export type HeaderAction = {
   special?: "cart" | "user";
 };
 
-/* Everything the admin dashboard controls. Served by GET /api/header-config */
 export type HeaderConfig = {
   logo: { src: string; alt: string; width: number; height: number };
   searchPlaceholder: string;

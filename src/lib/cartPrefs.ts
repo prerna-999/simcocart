@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCart } from '@/components/hooks/useHeaderState';
 import {
-  FASTEST_UNAVAILABLE_REASON, applyCoupon, computePricing, isFastestAvailable, resolveMethod,
+  FASTEST_UNAVAILABLE_REASON,
+  applyCoupon,
+  computePricing,
+  isFastestAvailable,
+  resolveMethod,
   type DeliveryMethod,
 } from '@/lib/pricing';
 
@@ -12,34 +16,56 @@ const EVENT = 'cart-prefs-updated';
 export type CartPrefs = { method: DeliveryMethod; couponCode?: string };
 const DEFAULT_PREFS: CartPrefs = { method: 'standard' };
 
-const isMethod = (value: unknown): value is DeliveryMethod => value === 'standard' || value === 'fastest';
+const isMethod = (value: unknown): value is DeliveryMethod =>
+  value === 'standard' || value === 'fastest';
 const cleanCode = (value: unknown) => {
   const code = typeof value === 'string' ? value.trim().toUpperCase() : '';
   return /^[A-Z0-9_-]{1,32}$/.test(code) ? code : undefined;
 };
 const toPrefs = (value: unknown): CartPrefs => {
-  const saved = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {};
-  return { method: isMethod(saved.method) ? saved.method : 'standard', couponCode: cleanCode(saved.couponCode) };
+  const saved =
+    typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  return {
+    method: isMethod(saved.method) ? saved.method : 'standard',
+    couponCode: cleanCode(saved.couponCode),
+  };
 };
 
 export function readCartPrefs(): CartPrefs {
-  try { return toPrefs(JSON.parse(localStorage.getItem(CART_PREFS_KEY) || 'null')); } catch { return DEFAULT_PREFS; }
+  try {
+    return toPrefs(JSON.parse(localStorage.getItem(CART_PREFS_KEY) || 'null'));
+  } catch {
+    return DEFAULT_PREFS;
+  }
 }
 
 function writeCartPrefs(next: CartPrefs) {
-  try { localStorage.setItem(CART_PREFS_KEY, JSON.stringify(next)); } catch { /* Storage is blocked: the choice lasts for this visit only. */ }
+  try {
+    localStorage.setItem(CART_PREFS_KEY, JSON.stringify(next));
+  } catch {
+    /* Storage is blocked: the choice lasts for this visit only. */
+  }
   // The event carries the new value, so open pages update even when storage is blocked.
-  try { window.dispatchEvent(new CustomEvent(EVENT, { detail: next })); } catch { /* Not in a browser. */ }
+  try {
+    window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
+  } catch {
+    /* Not in a browser. */
+  }
 }
 
-export const setDeliveryMethod = (method: DeliveryMethod) => writeCartPrefs({ ...readCartPrefs(), method });
-export const setCartCoupon = (couponCode?: string) => writeCartPrefs({ ...readCartPrefs(), couponCode: cleanCode(couponCode) });
+export const setDeliveryMethod = (method: DeliveryMethod) =>
+  writeCartPrefs({ ...readCartPrefs(), method });
+export const setCartCoupon = (couponCode?: string) =>
+  writeCartPrefs({ ...readCartPrefs(), couponCode: cleanCode(couponCode) });
 /** Used when the order is confirmed or the cart is cleared. */
 export const resetCartPrefs = () => writeCartPrefs(DEFAULT_PREFS);
 
 /** Saved delivery method + coupon. Read after mount (SSR safe), kept in sync across pages and tabs. */
 export function useCartPrefs() {
-  const [state, setState] = useState<{ prefs: CartPrefs; ready: boolean }>({ prefs: DEFAULT_PREFS, ready: false });
+  const [state, setState] = useState<{ prefs: CartPrefs; ready: boolean }>({
+    prefs: DEFAULT_PREFS,
+    ready: false,
+  });
   useEffect(() => {
     const sync = (event?: Event) => {
       if (event instanceof StorageEvent && event.key && event.key !== CART_PREFS_KEY) return;
@@ -80,7 +106,10 @@ export function useCartPricing(payment?: string) {
     if (!ready) return;
     // The cart is [] until it has loaded, so only react to a cart that had items and is now empty.
     if (!cart.length) {
-      if (hadItems.current) { hadItems.current = false; resetCartPrefs(); }
+      if (hadItems.current) {
+        hadItems.current = false;
+        resetCartPrefs();
+      }
       return;
     }
     hadItems.current = true;
@@ -96,13 +125,29 @@ export function useCartPricing(payment?: string) {
         added.push('Coupon ' + savedCoupon + ' removed: ' + result.reason);
       }
     }
-    if (added.length) setNotices(current => [...current, ...added]);
+    if (added.length) setNotices((current) => [...current, ...added]);
   }, [ready, cart, savedMethod, savedCoupon, fastestAvailable, subtotal]);
 
-  const chooseMethod = useCallback((next: DeliveryMethod) => { setNotices([]); setDeliveryMethod(next); }, []);
-  const applyCode = useCallback((code: string) => { setNotices([]); setCartCoupon(code); }, []);
+  const chooseMethod = useCallback((next: DeliveryMethod) => {
+    setNotices([]);
+    setDeliveryMethod(next);
+  }, []);
+  const applyCode = useCallback((code: string) => {
+    setNotices([]);
+    setCartCoupon(code);
+  }, []);
   const removeCoupon = useCallback(() => setCartCoupon(undefined), []);
   const dismissNotices = useCallback(() => setNotices([]), []);
 
-  return { cart, pricing, method, fastestAvailable, notices, chooseMethod, applyCode, removeCoupon, dismissNotices };
+  return {
+    cart,
+    pricing,
+    method,
+    fastestAvailable,
+    notices,
+    chooseMethod,
+    applyCode,
+    removeCoupon,
+    dismissNotices,
+  };
 }

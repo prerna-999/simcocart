@@ -3,11 +3,6 @@ import path from "path";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { defaultHeaderConfig } from "@/data/HeaderData";
 
-/*
-  GET  /api/header-config  -> public, used by the website header
-  PUT  /api/header-config  -> admin only (header: x-admin-token = process.env.ADMIN_TOKEN)
-  Stored in data/header-config.json. On Vercel/serverless swap readStored/writeStored for your DB.
-*/
 const FILE = path.join(process.cwd(), "data", "header-config.json");
 
 const readStored = () => {

@@ -1,15 +1,15 @@
-import { PageSkeleton } from "@/components/feedback";
-import ReturnsCard from '@/components/orders/ReturnsCard';
-import OrderItemReviews from '@/components/orders/OrderItemReviews';
-import { eligibility, hasReturn } from '@/lib/returns';
-import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useState } from 'react';
 import { Container } from 'react-bootstrap';
+
+import PriceBreakup from '@/components/cart/PriceBreakup';
+import { PageSkeleton } from '@/components/feedback';
 import { useOrdersData } from '@/components/hooks/useOrder';
 import { StatusBadge, FastestBadge } from '@/components/orders/OrderBadges';
-import PriceBreakup from '@/components/cart/PriceBreakup';
+import OrderItemReviews from '@/components/orders/OrderItemReviews';
+import ReturnsCard from '@/components/orders/ReturnsCard';
 import {
   money,
   orderStatus,
@@ -19,6 +19,7 @@ import {
   trackingEvents,
   type Order,
 } from '@/lib/orders';
+import { eligibility, hasReturn } from '@/lib/returns';
 
 export default function OrderDetails() {
   const router = useRouter();
@@ -33,7 +34,8 @@ export default function OrderDetails() {
       ? { ...stored, items: updated.items, returns: updated.returns }
       : stored;
 
-  if (!orders || !router.isReady) return <PageSkeleton label="Loading order details…" />;
+  if (!orders || !router.isReady)
+    return <PageSkeleton label="Loading order details…" />;
 
   if (!o) {
     return (
@@ -52,13 +54,20 @@ export default function OrderDetails() {
         <title>{'Order ' + id + ' | Simcocart'}</title>
       </Head>
 
-      <Link className="back-btn" href="/orders">← All orders</Link>
+      <Link className="back-btn" href="/orders">
+        ← All orders
+      </Link>
 
-      <section className={'cart-card ' + (isFastest(o) ? 'orders-card-fast' : '')}>
+      <section
+        className={'cart-card ' + (isFastest(o) ? 'orders-card-fast' : '')}
+      >
         <h1>Order {id}</h1>
         <p>{new Date(o.at).toLocaleString('en-IN')}</p>
         <div role="status">
-          <StatusBadge status={hasReturn(o) ? 'return_requested' : orderStatus(o)} /> {isFastest(o) && <FastestBadge />}
+          <StatusBadge
+            status={hasReturn(o) ? 'return_requested' : orderStatus(o)}
+          />{' '}
+          {isFastest(o) && <FastestBadge />}
         </div>
         <div className="orders-actions">
           <Link href={path + '/invoice'}>View invoice</Link>
@@ -87,7 +96,11 @@ export default function OrderDetails() {
         {isFastest(o) && <p>Fast-track delivery</p>}
         <p>{estimatedDelivery(o)}</p>
         {o.deliverySlot && <p>Preferred time slot: {o.deliverySlot}</p>}
-        {o.deliveryInstructions && <p className="orders-delivery-instructions">Delivery instructions: {o.deliveryInstructions}</p>}
+        {o.deliveryInstructions && (
+          <p className="orders-delivery-instructions">
+            Delivery instructions: {o.deliveryInstructions}
+          </p>
+        )}
         <small>Demo tracking</small>
         <ol className="orders-timeline">
           {trackingEvents(o).map((e, i) => (
@@ -121,7 +134,9 @@ export default function OrderDetails() {
                 <strong>{money(item.price * item.qty)}</strong>
                 {eligibility(o, item).eligible && (
                   <div className="orders-actions">
-                    <Link href={path + '/return?item=' + index}>Return or replace</Link>
+                    <Link href={path + '/return?item=' + index}>
+                      Return or replace
+                    </Link>
                   </div>
                 )}
               </div>

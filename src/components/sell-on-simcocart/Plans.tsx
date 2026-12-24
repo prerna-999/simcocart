@@ -59,7 +59,7 @@ const plans: Plan[] = [
   },
 ];
 
-const Plans: React.FC = () => {
+const Plans = ({ onRegister }: { onRegister: (plan?: string) => void }) => {
   return (
     <section className="plans bg-2">
       <Container>
@@ -89,9 +89,9 @@ const Plans: React.FC = () => {
                     </li>
                   ))}
                 </ul>
-                <a href="#" className="plan-btn">
+                <button type="button" className="plan-btn w-100 bg-transparent" onClick={() => onRegister(plan.name)}>
                   {plan.btnLabel}
-                </a>
+                </button>
               </div>
             </Col>
           ))}

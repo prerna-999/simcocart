@@ -28,7 +28,7 @@ const calcRows: CalcRow[] = [
   { id: 4, label: "Paid to your account", value: "₹982", variant: "positive" },
 ];
 
-const SellSimcoCartBanner: React.FC = () => {
+const SellSimcoCartBanner = ({ onRegister }: { onRegister: (plan?: string) => void }) => {
   return (
     <section className="hero">
       <Container>
@@ -45,10 +45,9 @@ const SellSimcoCartBanner: React.FC = () => {
               warehouse, no showroom, no minimum stock — just your products and our customers.
             </p>
             <div className="hero-ctas">
-              <button className="sell-btn">
+              <button type="button" className="sell-btn" onClick={() => onRegister()}>
                 Start Selling — It&apos;s Free <FiArrowRight />
               </button>
-              <button className="btn-ghost">Watch how it works</button>
             </div>
             <div className="hero-stats">
               {heroStats.map((stat) => (

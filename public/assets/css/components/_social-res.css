@@ -1,8 +1,3 @@
-/* ============================================================
-   Social Responsibility page — full stylesheet
-   Replace the ENTIRE contents of _socail-res.css with this file.
-   ============================================================ */
-
 /* ---------- Banner ---------- */
 
 .sr-banner {
@@ -97,7 +92,7 @@
   background: #fff !important;
 }
 
-.sr-section-alt > * {
+.sr-section-alt>* {
   max-width: 1080px;
   margin-left: auto;
   margin-right: auto;
@@ -221,6 +216,7 @@
   font-size: 14px;
   line-height: 1.7;
 }
+
 /* Section 3 - commitment card grid (replaces sr-split-layout / sr-check-list) */
 
 .sr-commit-grid {

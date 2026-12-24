@@ -20,7 +20,8 @@ export const HomeProducts: Product[] = [
     delivery: { minutes: 45, sameDay: true },
     createdAt: '2026-12-15',
     reviewCount: 10,
-    description: 'An elegant kurti set with graceful print work, comfortable fabric, and a flattering fit for everyday ethnic wear.An elegant kurti set with graceful print work, comfortable fabric, and a flattering fit for everyday ethnic wear.An elegant kurti set with graceful print work, comfortable fabric, and a flattering fit for everyday ethnic wear.',
+    description:
+      'An elegant kurti set with graceful print work, comfortable fabric, and a flattering fit for everyday ethnic wear.An elegant kurti set with graceful print work, comfortable fabric, and a flattering fit for everyday ethnic wear.An elegant kurti set with graceful print work, comfortable fabric, and a flattering fit for everyday ethnic wear.',
   },
   {
     id: '2',
@@ -38,7 +39,8 @@ export const HomeProducts: Product[] = [
     sellerArea: 'Sector 17',
     sellerPincode: '160017',
     reviewCount: 10,
-    description: 'A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.',
+    description:
+      'A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.',
   },
   {
     id: '3',
@@ -58,7 +60,8 @@ export const HomeProducts: Product[] = [
     sellerPincode: '160017',
     createdAt: '2026-11-28',
     reviewCount: 10,
-    description: 'A soft, breathable everyday tee with a relaxed fit and a chic, understated print.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.',
+    description:
+      'A soft, breathable everyday tee with a relaxed fit and a chic, understated print.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.',
   },
   {
     id: '4',
@@ -76,6 +79,7 @@ export const HomeProducts: Product[] = [
     sellerArea: 'Sector 17',
     sellerPincode: '160017',
     reviewCount: 10,
-    description: 'Lightweight, cushioned slippers designed for all-day comfort at home or on casual outings. A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.',
+    description:
+      'Lightweight, cushioned slippers designed for all-day comfort at home or on casual outings. A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.A smart-casual shirt crafted from breathable fabric, tailored for a neat fit that suits both work and outings.',
   },
 ];

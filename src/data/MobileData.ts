@@ -20,7 +20,8 @@ export const mobiledata: Product[] = [
     price: 45999,
     rating: 4,
     discountPercent: 10,
-    description: 'Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -41,7 +42,8 @@ export const mobiledata: Product[] = [
     price: 65999,
     rating: 4.5,
     discountPercent: 5,
-    description: 'Apple A15 Bionic chip, advanced dual-camera system, and all-day battery life in a durable glass-and-aluminum body.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'Apple A15 Bionic chip, advanced dual-camera system, and all-day battery life in a durable glass-and-aluminum body.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -62,7 +64,8 @@ export const mobiledata: Product[] = [
     price: 21999,
     rating: 4.2,
     discountPercent: 15,
-    description: 'A value-packed mid-ranger with a high-res AMOLED display, fast charging, and a capable camera setup.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'A value-packed mid-ranger with a high-res AMOLED display, fast charging, and a capable camera setup.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -84,7 +87,8 @@ export const mobiledata: Product[] = [
     price: 39999,
     rating: 4.3,
     discountPercent: 8,
-    description: 'Snappy performance and smooth 120Hz display, built for gaming and everyday multitasking alike.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'Snappy performance and smooth 120Hz display, built for gaming and everyday multitasking alike.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -105,7 +109,8 @@ export const mobiledata: Product[] = [
     price: 14999,
     rating: 3.9,
     discountPercent: 12,
-    description: 'An affordable everyday phone with a curved display design and reliable all-round performance. Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'An affordable everyday phone with a curved display design and reliable all-round performance. Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -126,7 +131,8 @@ export const mobiledata: Product[] = [
     price: 33999,
     rating: 4.1,
     discountPercent: 7,
-    description: 'Premium mid-range design with a versatile triple-camera system and long-lasting battery.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'Premium mid-range design with a versatile triple-camera system and long-lasting battery.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -146,7 +152,8 @@ export const mobiledata: Product[] = [
     price: 54999,
     rating: 4.4,
     discountPercent: 6,
-    description: 'A proven favorite with A15 Bionic power, excellent cameras, and Apple\u2019s trusted ecosystem support.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'A proven favorite with A15 Bionic power, excellent cameras, and Apple\u2019s trusted ecosystem support.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -167,7 +174,8 @@ export const mobiledata: Product[] = [
     price: 59999,
     rating: 4.3,
     discountPercent: 10,
-    description: 'Flagship-grade Leica-tuned cameras paired with top-tier Snapdragon performance and fast charging.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'Flagship-grade Leica-tuned cameras paired with top-tier Snapdragon performance and fast charging.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -187,7 +195,8 @@ export const mobiledata: Product[] = [
     price: 24999,
     rating: 4.0,
     discountPercent: 9,
-    description: 'A well-rounded mid-ranger balancing sleek design, solid battery life, and dependable everyday performance.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'A well-rounded mid-ranger balancing sleek design, solid battery life, and dependable everyday performance.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -207,7 +216,8 @@ export const mobiledata: Product[] = [
     price: 29999,
     rating: 4.1,
     discountPercent: 11,
-    description: 'Stands out with a periscope telephoto camera and curved display at a competitive price point.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'Stands out with a periscope telephoto camera and curved display at a competitive price point.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -228,7 +238,8 @@ export const mobiledata: Product[] = [
     price: 89999,
     rating: 4.4,
     discountPercent: 4,
-    description: 'A compact foldable flagship with a larger cover screen and pocket-friendly, fashion-forward design.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'A compact foldable flagship with a larger cover screen and pocket-friendly, fashion-forward design.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
   {
@@ -248,7 +259,8 @@ export const mobiledata: Product[] = [
     price: 79999,
     rating: 4.6,
     discountPercent: 3,
-    description: 'Apple\u2019s latest with USB-C, a 48MP main camera, and the Dynamic Island for a refined, modern experience.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
+    description:
+      'Apple\u2019s latest with USB-C, a 48MP main camera, and the Dynamic Island for a refined, modern experience.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.Flagship Samsung performance with a compact design, Snapdragon power, and a vibrant Dynamic AMOLED display.',
     imageUrl: '/assets/img/all-images/mobile/samsung.jpg',
   },
 ];

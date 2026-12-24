@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { GetStaticPaths, GetStaticProps } from 'next';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -13,7 +13,10 @@ import DeliveryCheck from '@/components/comman/ProductCard/DeliveryCheck';
 import { useWishlist, toggleWishlist } from '@/components/hooks/useWishlist';
 import { useCart, useUser } from '@/components/hooks/useHeaderState';
 import { useReviews } from '@/components/hooks/useReviews';
-import { useHomeCatalog, useSearchCatalog } from '@/components/hooks/useHomeCatalog';
+import {
+  useHomeCatalog,
+  useSearchCatalog,
+} from '@/components/hooks/useHomeCatalog';
 import type { Product } from '@/components/hooks/useProductFilters';
 import { getDemoDetails, kindOf } from '@/data/productDetailDemo';
 import { allProducts, getProductBySlug } from '@/data/allProducts';
@@ -112,32 +115,57 @@ function ProductView({ product }: { product: DetailProduct }) {
     (!!process.env.NEXT_PUBLIC_PRODUCTS_URL?.trim() &&
       catalog.products.some((item) => item.slug === slug));
   const groups = getVariantGroups(product, !remote);
-  // Preselect only the product's own values and single choices; the buyer picks the rest.
   const [selected, setSelected] = useState<Record<string, string>>(() => {
-    const own = [product.color, product.ram, product.storage].map((v) => String(v).replace(/(\d)GB/, '$1 GB'));
-    return Object.fromEntries(groups.flatMap((g) => {
-      const match = g.options.find((o) => own.includes(o.value)) ?? (g.options.length === 1 ? g.options[0] : undefined);
-      return match && match.stock !== 0 ? [[g.label, match.value]] : [];
-    }));
+    const own = [product.color, product.ram, product.storage].map((v) =>
+      String(v).replace(/(\d)GB/, '$1 GB'),
+    );
+    return Object.fromEntries(
+      groups.flatMap((g) => {
+        const match =
+          g.options.find((o) => own.includes(o.value)) ??
+          (g.options.length === 1 ? g.options[0] : undefined);
+        return match && match.stock !== 0 ? [[g.label, match.value]] : [];
+      }),
+    );
   });
   const [error, setError] = useState('');
-  const shownColor = list(product.colors).find((item) => item.name === selected.Colour);
+  const shownColor = list(product.colors).find(
+    (item) => item.name === selected.Colour,
+  );
   const gallery = list(shownColor?.images).length
     ? list(shownColor?.images)
     : list(product.images);
-  const images = gallery.length ? gallery : imageUrl ? [imageUrl] : [];
+
+  const demoImages = [
+    '/assets/img/all-images/home/categories1.avif',
+    '/assets/img/all-images/home/categories2.avif',
+    '/assets/img/all-images/home/categories3.avif',
+    '/assets/img/all-images/home/combo1.webp',
+  ];
+  const images =
+    gallery.length > 1
+      ? gallery
+      : ([...new Set([imageUrl, ...demoImages].filter(Boolean))] as string[]);
   const [activeImage, setActiveImage] = useState(0);
   const mainImage = images[activeImage] ?? images[0];
   const [amount, setAmount] = useState(1);
   const wished = useWishlist().some((item) => item.slug === slug);
-  const chosen = groups.flatMap((g) => g.options.filter((o) => o.value === selected[g.label]));
+  const chosen = groups.flatMap((g) =>
+    g.options.filter((o) => o.value === selected[g.label]),
+  );
   const missing = groups.filter((g) => !selected[g.label]).map((g) => g.label);
   const extra = chosen.reduce((sum, o) => sum + (o.price ?? 0), 0);
   const unitPrice = price + extra;
-  const stocks = chosen.flatMap((o) => (o.stock === undefined ? [] : [o.stock]));
+  const stocks = chosen.flatMap((o) =>
+    o.stock === undefined ? [] : [o.stock],
+  );
   const variantStock = stocks.length ? Math.min(...stocks) : undefined;
-  const inStock = canAdd(product, quantity, amount) && (variantStock === undefined || amount <= variantStock);
-  const options = groups.map((g) => g.label + ': ' + selected[g.label]).join(', ');
+  const inStock =
+    canAdd(product, quantity, amount) &&
+    (variantStock === undefined || amount <= variantStock);
+  const options = groups
+    .map((g) => g.label + ': ' + selected[g.label])
+    .join(', ');
   const kind = kindOf(product);
   const added = addedOptions === options;
 
@@ -165,11 +193,18 @@ function ProductView({ product }: { product: DetailProduct }) {
   const searchCatalog = useSearchCatalog();
   const sellerId = product.sellerId;
   const store = catalog.settings?.sellers?.find((item) => item.id === sellerId);
-  const sellerBase = sellerId ? getSeller(searchCatalog, sellerId, store)?.rating : undefined;
-  const sellerRating = combineSellerRating(sellerBase ?? product.sellerRating, sellerReviews);
+  const sellerBase = sellerId
+    ? getSeller(searchCatalog, sellerId, store)?.rating
+    : undefined;
+  const sellerRating = combineSellerRating(
+    sellerBase ?? product.sellerRating,
+    sellerReviews,
+  );
   const sellerSlugs = [
     slug,
-    ...searchCatalog.filter((item) => sellerId && item.sellerId === sellerId).map((item) => item.slug),
+    ...searchCatalog
+      .filter((item) => sellerId && item.sellerId === sellerId)
+      .map((item) => item.slug),
   ];
   const myReview = user
     ? buyerReviews.find((review) => sameAuthor(review.author, user))
@@ -187,7 +222,12 @@ function ProductView({ product }: { product: DetailProduct }) {
       );
 
   const unitMrp = mrp === undefined ? undefined : mrp + extra;
-  const override = { price: unitPrice, mrp: unitMrp, imageUrl: chosen.find((o) => o.image)?.image ?? imageUrl, variantStock };
+  const override = {
+    price: unitPrice,
+    mrp: unitMrp,
+    imageUrl: chosen.find((o) => o.image)?.image ?? imageUrl,
+    variantStock,
+  };
   const validate = () => {
     setError(missing.length ? 'Please select ' + missing.join(', ') + '.' : '');
     return !missing.length && inStock;
@@ -199,7 +239,16 @@ function ProductView({ product }: { product: DetailProduct }) {
   };
   const buyNow = () => {
     if (!validate()) return;
-    if (saveBuyNow({ slug, qty: amount, options, override, snapshot: remote ? product : undefined })) void router.push('/checkout?buyNow=1');
+    if (
+      saveBuyNow({
+        slug,
+        qty: amount,
+        options,
+        override,
+        snapshot: remote ? product : undefined,
+      })
+    )
+      void router.push('/checkout?buyNow=1');
     else setError('Please enable browser storage to use Buy Now.');
   };
   return (
@@ -225,11 +274,7 @@ function ProductView({ product }: { product: DetailProduct }) {
                     onMouseEnter={() => setActiveImage(index)}
                     onClick={() => setActiveImage(index)}
                   >
-                    <img
-                      src={image}
-                      alt=""
-                      
-                    />
+                    <img src={image} alt="" />
                   </button>
                 ))}
               </div>
@@ -237,7 +282,6 @@ function ProductView({ product }: { product: DetailProduct }) {
                 {mainImage ? (
                   <img
                     src={mainImage}
-                    
                     alt={title + (shownColor ? ' - ' + shownColor.name : '')}
                   />
                 ) : (
@@ -295,9 +339,13 @@ function ProductView({ product }: { product: DetailProduct }) {
               {groups.map((g) => (
                 <div key={g.label} className="product-detail-variant-group">
                   <strong>{g.label}:</strong>
-                  {(kind === 'clothing' || kind === 'footwear') && /^(Size|Age)/.test(g.label) && (
-                    <SizeChart type={g.label === 'Age Group' ? 'kids' : kind} selected={selected[g.label]} />
-                  )}
+                  {(kind === 'clothing' || kind === 'footwear') &&
+                    /^(Size|Age)/.test(g.label) && (
+                      <SizeChart
+                        type={g.label === 'Age Group' ? 'kids' : kind}
+                        selected={selected[g.label]}
+                      />
+                    )}
                   {g.options.map((o) => (
                     <button
                       key={o.value}
@@ -306,13 +354,21 @@ function ProductView({ product }: { product: DetailProduct }) {
                       disabled={o.stock === 0}
                       aria-pressed={selected[g.label] === o.value}
                       onClick={() => {
-                        setSelected((current) => ({ ...current, [g.label]: o.value }));
+                        setSelected((current) => ({
+                          ...current,
+                          [g.label]: o.value,
+                        }));
                         setActiveImage(0);
                         setAddedOptions(null);
                         setError('');
                       }}
                     >
-                      {o.swatch && <span className="card-options-swatch" style={{ background: o.swatch }} />}
+                      {o.swatch && (
+                        <span
+                          className="card-options-swatch"
+                          style={{ background: o.swatch }}
+                        />
+                      )}
                       {o.value}
                     </button>
                   ))}
@@ -350,7 +406,10 @@ function ProductView({ product }: { product: DetailProduct }) {
               <span className="product-detail-price">
                 ₹{unitPrice.toLocaleString('en-IN')}
               </span>
-              <DeliveryCheck sellerPincode={product.sellerPincode} minutes={product.delivery?.minutes} />
+              <DeliveryCheck
+                sellerPincode={product.sellerPincode}
+                minutes={product.delivery?.minutes}
+              />
               {list(product.deliveryOptions).map((option) => (
                 <span key={option}>{option}</span>
               ))}
@@ -401,7 +460,11 @@ function ProductView({ product }: { product: DetailProduct }) {
                 Buy Now
               </button>
 
-              {error && <p className="text-danger" role="alert">{error}</p>}
+              {error && (
+                <p className="text-danger" role="alert">
+                  {error}
+                </p>
+              )}
               <dl className="product-detail-seller-list">
                 <dt>Ships from</dt>
                 <dd>Simcocart</dd>
@@ -512,7 +575,6 @@ function ProductView({ product }: { product: DetailProduct }) {
   );
 }
 
-// key resets selected image and variants when the product changes
 export default function ProductDetailPage({ product }: { product: Product }) {
   const detail = { ...getDemoDetails(product), ...product } as DetailProduct;
   return <ProductView key={product.slug} product={detail} />;

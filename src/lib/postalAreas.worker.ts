@@ -1,14 +1,16 @@
-import type { PostalArea } from "./postalAreas";
-import { getIndiaPincode } from "india-pincode/browser";
+import type { PostalArea } from './postalAreas';
+import { getIndiaPincode } from 'india-pincode/browser';
 
 // Parse and index the directory off the UI thread, once per page session.
 let directory: ReturnType<typeof getIndiaPincode> | undefined;
 
 async function loadDirectory() {
   try {
-    return await getIndiaPincode("/assets/data/india-pincode-2.5.9.json.gz");
+    return await getIndiaPincode('/assets/data/india-pincode-2.5.9.json.gz');
   } catch {
-    return getIndiaPincode("https://cdn.jsdelivr.net/npm/india-pincode@2.5.9/data/pincodes.json.gz");
+    return getIndiaPincode(
+      'https://cdn.jsdelivr.net/npm/india-pincode@2.5.9/data/pincodes.json.gz',
+    );
   }
 }
 

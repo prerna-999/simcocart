@@ -10,7 +10,10 @@ export type DeliveryMethod = 'standard' | 'fastest';
 export type CouponType = 'percent' | 'flat' | 'freeship';
 
 /** The part of a cart line that pricing needs. The lines from useCart() / readCart() fit this. */
-export interface PricingLine { product: Product; qty: number }
+export interface PricingLine {
+  product: Product;
+  qty: number;
+}
 
 export const STANDARD_DELIVERY_CHARGE = 79;
 export const FREE_DELIVERY_ABOVE = 999; // standard delivery, prepaid orders only
@@ -20,29 +23,39 @@ export const PREPAID_PAYMENTS: readonly string[] = ['UPI', 'card', 'wallet'];
 // Assumed flat rate. Replace with per-product HSN/GST rate when the backend provides it.
 export const DEFAULT_GST_RATE = 18;
 
-export const DELIVERY_METHODS: Record<DeliveryMethod, {
-  label: string; description: string; charge: number;
-  /** Subtotal at which a prepaid order gets free delivery. Leave undefined for "never free by order value". */
-  freeAbove?: number;
-  /** Whether a FREESHIP-type coupon waives this method's charge. */
-  couponWaivable: boolean;
-}> = {
+export const DELIVERY_METHODS: Record<
+  DeliveryMethod,
+  {
+    label: string;
+    description: string;
+    charge: number;
+    /** Subtotal at which a prepaid order gets free delivery. Leave undefined for "never free by order value". */
+    freeAbove?: number;
+    /** Whether a FREESHIP-type coupon waives this method's charge. */
+    couponWaivable: boolean;
+  }
+> = {
   standard: {
     label: 'Standard Delivery',
     description: 'Metro 3–5 business days, other 5–7 business days',
-    charge: STANDARD_DELIVERY_CHARGE, freeAbove: FREE_DELIVERY_ABOVE, couponWaivable: true,
+    charge: STANDARD_DELIVERY_CHARGE,
+    freeAbove: FREE_DELIVERY_ABOVE,
+    couponWaivable: true,
   },
   fastest: {
     label: 'Fastest Delivery',
     description: 'Same-day / express delivery',
-    charge: FASTEST_DELIVERY_CHARGE, couponWaivable: true,
+    charge: FASTEST_DELIVERY_CHARGE,
+    couponWaivable: true,
   },
 };
 
 export const FASTEST_UNAVAILABLE_REASON = 'Not available for some items in your cart';
 
 export interface Coupon {
-  code: string; description: string; type: CouponType;
+  code: string;
+  description: string;
+  type: CouponType;
   /** percent: 10 = 10% off. flat: rupees off. freeship: unused. */
   value: number;
   minSubtotal: number;
@@ -51,14 +64,32 @@ export interface Coupon {
 }
 
 export const COUPONS: Coupon[] = [
-  { code: 'SAVE10', description: '10% off up to ₹200', type: 'percent', value: 10, minSubtotal: 499, maxDiscount: 200 },
-  { code: 'FLAT100', description: '₹100 off on orders of ₹999 or more', type: 'flat', value: 100, minSubtotal: 999 },
-  { code: 'FREESHIP', description: 'Free delivery on any order', type: 'freeship', value: 0, minSubtotal: 0 },
+  {
+    code: 'SAVE10',
+    description: '10% off up to ₹200',
+    type: 'percent',
+    value: 10,
+    minSubtotal: 499,
+    maxDiscount: 200,
+  },
+  {
+    code: 'FLAT100',
+    description: '₹100 off on orders of ₹999 or more',
+    type: 'flat',
+    value: 100,
+    minSubtotal: 999,
+  },
+  {
+    code: 'FREESHIP',
+    description: 'Free delivery on any order',
+    type: 'freeship',
+    value: 0,
+    minSubtotal: 0,
+  },
 ];
 
 export type CouponResult =
-  | { ok: true; coupon: Coupon; discount: number }
-  | { ok: false; reason: string };
+  { ok: true; coupon: Coupon; discount: number } | { ok: false; reason: string };
 
 const toPaise = (rupees: number) => Math.round(rupees * 100);
 const toRupees = (paise: number) => paise / 100;
@@ -67,15 +98,20 @@ const toRupees = (paise: number) => paise / 100;
 export function applyCoupon(code: string, subtotal: number): CouponResult {
   const wanted = code.trim().toUpperCase();
   if (!wanted) return { ok: false, reason: 'Enter a coupon code' };
-  const coupon = COUPONS.find(item => item.code === wanted);
+  const coupon = COUPONS.find((item) => item.code === wanted);
   if (!coupon) return { ok: false, reason: 'Invalid coupon code' };
   const subtotalP = Math.max(0, toPaise(subtotal));
   const minP = toPaise(coupon.minSubtotal);
-  if (subtotalP < minP) return { ok: false, reason: 'Add ' + money(toRupees(minP - subtotalP)) + ' more to use this coupon' };
+  if (subtotalP < minP)
+    return {
+      ok: false,
+      reason: 'Add ' + money(toRupees(minP - subtotalP)) + ' more to use this coupon',
+    };
   let discountP = 0;
   if (coupon.type === 'percent') {
     discountP = Math.round((subtotalP * coupon.value) / 100);
-    if (coupon.maxDiscount !== undefined) discountP = Math.min(discountP, toPaise(coupon.maxDiscount));
+    if (coupon.maxDiscount !== undefined)
+      discountP = Math.min(discountP, toPaise(coupon.maxDiscount));
   } else if (coupon.type === 'flat') {
     discountP = toPaise(coupon.value);
   }
@@ -84,18 +120,30 @@ export function applyCoupon(code: string, subtotal: number): CouponResult {
 
 /** Fastest needs every item to have delivery info and be quick or same-day. One rule, used everywhere. */
 export function isFastestAvailable(cart: readonly PricingLine[]): boolean {
-  return cart.length > 0 && cart.every(({ product }) => {
-    const delivery = product.delivery;
-    return !!delivery && delivery.available !== false && (delivery.quick === true || delivery.sameDay === true);
-  });
+  return (
+    cart.length > 0 &&
+    cart.every(({ product }) => {
+      const delivery = product.delivery;
+      return (
+        !!delivery &&
+        delivery.available !== false &&
+        (delivery.quick === true || delivery.sameDay === true)
+      );
+    })
+  );
 }
 
 /** A saved 'fastest' choice that is no longer possible falls back to 'standard'. */
-export const resolveMethod = (cart: readonly PricingLine[], method: DeliveryMethod): DeliveryMethod =>
-  method === 'fastest' && !isFastestAvailable(cart) ? 'standard' : method;
+export const resolveMethod = (
+  cart: readonly PricingLine[],
+  method: DeliveryMethod,
+): DeliveryMethod => (method === 'fastest' && !isFastestAvailable(cart) ? 'standard' : method);
 
 function formatEta(minutes: number): string {
-  if (minutes < 60) { const m = Math.max(1, Math.ceil(minutes)); return '~' + m + (m === 1 ? ' min' : ' mins'); }
+  if (minutes < 60) {
+    const m = Math.max(1, Math.ceil(minutes));
+    return '~' + m + (m === 1 ? ' min' : ' mins');
+  }
   const hours = Math.round((minutes / 60) * 10) / 10;
   return '~' + hours + (hours === 1 ? ' hr' : ' hrs');
 }
@@ -160,9 +208,15 @@ export interface PricingInput {
 export function computePricing({ cart, method, payment, couponCode }: PricingInput): Pricing {
   const lines = cart.filter(({ qty }) => Number.isSafeInteger(qty) && qty > 0);
   const count = lines.reduce((sum, { qty }) => sum + qty, 0);
-  const subtotalP = lines.reduce((sum, { product, qty }) => sum + Math.max(0, toPaise(product.price)) * qty, 0);
-  const mrpP = lines.reduce((sum, { product, qty }) =>
-    sum + Math.max(toPaise(product.mrp ?? 0), toPaise(product.price), 0) * qty, 0);
+  const subtotalP = lines.reduce(
+    (sum, { product, qty }) => sum + Math.max(0, toPaise(product.price)) * qty,
+    0,
+  );
+  const mrpP = lines.reduce(
+    (sum, { product, qty }) =>
+      sum + Math.max(toPaise(product.mrp ?? 0), toPaise(product.price), 0) * qty,
+    0,
+  );
 
   const coupon = couponCode && count > 0 ? applyCoupon(couponCode, toRupees(subtotalP)) : undefined;
   const applied = coupon?.ok ? coupon : undefined;
@@ -171,9 +225,11 @@ export function computePricing({ cart, method, payment, couponCode }: PricingInp
   const config = DELIVERY_METHODS[method];
   const prepaid = !payment || isPrepaid(payment);
   const baseP = count > 0 ? toPaise(config.charge) : 0;
-  const freeByRule = config.freeAbove !== undefined && prepaid && subtotalP >= toPaise(config.freeAbove);
+  const freeByRule =
+    config.freeAbove !== undefined && prepaid && subtotalP >= toPaise(config.freeAbove);
   const freeByCoupon = applied?.coupon.type === 'freeship' && config.couponWaivable;
-  const deliveryWaivedBy = baseP > 0 ? (freeByRule ? 'rule' : freeByCoupon ? 'coupon' : undefined) : undefined;
+  const deliveryWaivedBy =
+    baseP > 0 ? (freeByRule ? 'rule' : freeByCoupon ? 'coupon' : undefined) : undefined;
   const deliveryP = deliveryWaivedBy ? 0 : baseP;
 
   const payableP = Math.max(0, subtotalP - couponDiscountP + deliveryP);
@@ -183,7 +239,8 @@ export function computePricing({ cart, method, payment, couponCode }: PricingInp
   const mrpDiscountP = Math.max(0, mrpP - subtotalP);
 
   return {
-    method, count,
+    method,
+    count,
     totalMrp: toRupees(Math.max(mrpP, subtotalP)),
     mrpDiscount: toRupees(mrpDiscountP),
     subtotal: toRupees(subtotalP),

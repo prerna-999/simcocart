@@ -992,8 +992,29 @@ a.back-btn:hover {
 }
 
 /* ===== Reviews on order details (beats the general .orders-page button styles) ===== */
-.orders-review { min-width: 0; }
-.orders-review .product-detail-review-card { margin-top: 12px; }
-.orders-page button.product-detail-review-action { border-color: var(--color-4); background: var(--color-4); color: var(--bg-white); }
-.orders-page button.product-detail-review-action:hover { border-color: var(--color-6); background: var(--color-6); }
-.orders-page .product-detail-star-picker button { padding: 0 2px; border: 0; background: none; color: var(--color-3); font-size: 30px; }
+.orders-review {
+    min-width: 0;
+}
+
+.orders-review .product-detail-review-card {
+    margin-top: 12px;
+}
+
+.orders-page button.product-detail-review-action {
+    border-color: var(--color-4);
+    background: var(--color-4);
+    color: var(--bg-white);
+}
+
+.orders-page button.product-detail-review-action:hover {
+    border-color: var(--color-6);
+    background: var(--color-6);
+}
+
+.orders-page .product-detail-star-picker button {
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--primary-color);
+    font-size: 30px;
+}

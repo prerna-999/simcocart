@@ -3,15 +3,24 @@ const KEY = 'simcocart_return_photos';
 const FULL = 'Could not save photos on this device. Remove a photo or try smaller images.';
 
 function readAll(): Record<string, string[]> {
-  try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+  } catch {
+    return {};
+  }
 }
 export const readReturnPhotos = (requestId: string): string[] => readAll()[requestId] ?? [];
 export function saveReturnPhotos(requestId: string, photos: string[]) {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [requestId]: photos })); } catch { throw new Error(FULL); }
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [requestId]: photos }));
+  } catch {
+    throw new Error(FULL);
+  }
 }
 
 export async function compressImage(file: File): Promise<string> {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Use a JPEG, PNG or WebP image.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+    throw new Error('Use a JPEG, PNG or WebP image.');
   if (file.size > 5 * 1024 * 1024) throw new Error('Each photo must be 5 MB or smaller.');
   const url = URL.createObjectURL(file);
   try {

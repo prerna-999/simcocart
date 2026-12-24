@@ -144,6 +144,7 @@ summary.filter-panel-group-title::after {
         transition: none !important
     }
 }
+
 /* search bar and mobile number: one focus border on the whole box, not on the inner input */
 .search-box input.search-input:focus-visible,
 .mobile-field input:focus-visible,

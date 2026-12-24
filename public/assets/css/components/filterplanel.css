@@ -202,11 +202,11 @@
     display: inline-flex;
   }
 
-  .product-listing-body > .filter-panel-container {
+  .product-listing-body>.filter-panel-container {
     display: none;
   }
 
-  .product-listing-body > .filter-panel-container.filter-panel-open {
+  .product-listing-body>.filter-panel-container.filter-panel-open {
     display: block;
     position: fixed;
     top: 0;
@@ -245,6 +245,7 @@
   from {
     transform: translateX(-100%);
   }
+
   to {
     transform: translateX(0);
   }

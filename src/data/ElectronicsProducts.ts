@@ -20,7 +20,8 @@ export const ElectronicsProducts: Product[] = [
     sellerPincode: '160017',
     delivery: { minutes: 20, quick: true, sameDay: true },
     reviewCount: 42,
-    description: 'True wireless earbuds with active noise cancellation, deep bass, and up to 24 hours of playback with the charging case.True wireless earbuds with active noise cancellation, deep bass, and up to 24 hours of playback with the charging case.True wireless earbuds with active noise cancellation, deep bass, and up to 24 hours of playback with the charging case.',
+    description:
+      'True wireless earbuds with active noise cancellation, deep bass, and up to 24 hours of playback with the charging case.True wireless earbuds with active noise cancellation, deep bass, and up to 24 hours of playback with the charging case.True wireless earbuds with active noise cancellation, deep bass, and up to 24 hours of playback with the charging case.',
   },
   {
     id: '6',
@@ -42,7 +43,8 @@ export const ElectronicsProducts: Product[] = [
     delivery: { minutes: 90, sameDay: true },
     createdAt: '2026-12-12',
     reviewCount: 28,
-    description: 'A sleek fitness smartwatch with heart-rate tracking, SpO2 monitoring, and a vibrant always-on AMOLED display.A sleek fitness smartwatch with heart-rate tracking, SpO2 monitoring, and a vibrant always-on AMOLED display.A sleek fitness smartwatch with heart-rate tracking, SpO2 monitoring, and a vibrant always-on AMOLED display.',
+    description:
+      'A sleek fitness smartwatch with heart-rate tracking, SpO2 monitoring, and a vibrant always-on AMOLED display.A sleek fitness smartwatch with heart-rate tracking, SpO2 monitoring, and a vibrant always-on AMOLED display.A sleek fitness smartwatch with heart-rate tracking, SpO2 monitoring, and a vibrant always-on AMOLED display.',
   },
   {
     id: '7',
@@ -60,7 +62,8 @@ export const ElectronicsProducts: Product[] = [
     sellerArea: 'Sector 17',
     sellerPincode: '160017',
     reviewCount: 15,
-    description: 'A compact 20000mAh power bank with dual-port fast charging, built to keep your devices powered through the day.A compact 20000mAh power bank with dual-port fast charging, built to keep your devices powered through the day.A compact 20000mAh power bank with dual-port fast charging, built to keep your devices powered through the day.',
+    description:
+      'A compact 20000mAh power bank with dual-port fast charging, built to keep your devices powered through the day.A compact 20000mAh power bank with dual-port fast charging, built to keep your devices powered through the day.A compact 20000mAh power bank with dual-port fast charging, built to keep your devices powered through the day.',
   },
   {
     id: '8',
@@ -79,6 +82,7 @@ export const ElectronicsProducts: Product[] = [
     sellerArea: 'Sector 17',
     sellerPincode: '160017',
     reviewCount: 33,
-    description: 'A rugged, water-resistant Bluetooth speaker delivering punchy sound and long battery life for indoor and outdoor use.A rugged, water-resistant Bluetooth speaker delivering punchy sound and long battery life for indoor and outdoor use.A rugged, water-resistant Bluetooth speaker delivering punchy sound and long battery life for indoor and outdoor use.',
+    description:
+      'A rugged, water-resistant Bluetooth speaker delivering punchy sound and long battery life for indoor and outdoor use.A rugged, water-resistant Bluetooth speaker delivering punchy sound and long battery life for indoor and outdoor use.A rugged, water-resistant Bluetooth speaker delivering punchy sound and long battery life for indoor and outdoor use.',
   },
 ];

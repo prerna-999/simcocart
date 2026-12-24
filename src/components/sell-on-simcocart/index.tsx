@@ -6,17 +6,22 @@ import Plans from "./Plans";
 import SellTestimonials from "./SellTestimonials";
 import SellFaq from "./SellFaq";
 import SellContact from "./SellContact";
+import SellerRegisterModal from "./SellerRegisterModal";
+import { useState } from "react";
 const SellSimcoCartPage =() =>{
+    const [plan, setPlan] = useState<string | null>(null);
+    const register = (name = "Starter") => setPlan(name);
     return(
         <>
-        <SellSimcoCartBanner/>
+        <SellSimcoCartBanner onRegister={register}/>
         <WhySell/>
         <HowItWorks/>
         <Categories/>
-        <Plans/>
+        <Plans onRegister={register}/>
         <SellTestimonials/>
         <SellFaq/>
-        <SellContact/>
+        <SellContact onRegister={register}/>
+        {plan && <SellerRegisterModal plan={plan} onClose={() => setPlan(null)}/>}
         </>
     )
 }

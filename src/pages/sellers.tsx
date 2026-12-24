@@ -51,7 +51,6 @@ export default function SellersPage() {
     [sellers],
   );
 
-  // The URL is the single source of truth. Unknown category/location/sort values are ignored.
   const urlQ = isReady ? first(query.q).slice(0, MAX_QUERY_LENGTH) : '';
   const requestedCategory = isReady ? first(query.category).toLowerCase() : '';
   const requestedLocation = isReady ? first(query.location).toLowerCase() : '';
@@ -77,13 +76,11 @@ export default function SellersPage() {
     [sellers, urlQ, category, location, sort],
   );
 
-  // "Show more": the page count belongs to one filter combination and starts over when it changes.
   const filterKey = [urlQ, category, location, sort].join('\u0000');
   const [expanded, setExpanded] = useState({ key: filterKey, pages: 1 });
   const pages = expanded.key === filterKey ? expanded.pages : 1;
   const visible = results.slice(0, pages * PAGE_SIZE);
 
-  // The search box is typed into immediately; the URL (and so the results) follow after a short pause.
   const [input, setInput] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -111,7 +108,6 @@ export default function SellersPage() {
     });
   }).current;
 
-  // URL -> box (first load, back/forward). Our own commits are recorded in lastQ so they do not echo back.
   useEffect(() => {
     if (!isReady || urlQ === lastQ.current) return;
     lastQ.current = urlQ;

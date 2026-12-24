@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Container } from 'react-bootstrap';
 import { MapPin } from 'lucide-react';
+
 import ProductListingLayout from '@/components/comman/ProductCard/ProductListingLayout';
 import SellerRating from '@/components/comman/SellerRating';
 import {
@@ -38,10 +39,11 @@ export default function SellerPage() {
   const { buyerReviews } = useReviews('seller', seller ? id : '');
   const ready = isReady && !loading && !error && !!seller;
 
-  // The content appears after "Loading seller", so the browser cannot jump to #reviews by itself.
   useEffect(() => {
     if (!ready || window.location.hash !== '#reviews') return;
-    const frame = requestAnimationFrame(() => document.getElementById('reviews')?.scrollIntoView());
+    const frame = requestAnimationFrame(() =>
+      document.getElementById('reviews')?.scrollIntoView(),
+    );
     return () => cancelAnimationFrame(frame);
   }, [ready, id]);
 
@@ -95,10 +97,14 @@ export default function SellerPage() {
   const location = [seller.area, seller.city].filter(Boolean).join(', ');
 
   const rating = combineSellerRating(seller.rating, buyerReviews);
-  const mine = user ? buyerReviews.find((review) => sameAuthor(review.author, user)) : undefined;
+  const mine = user
+    ? buyerReviews.find((review) => sameAuthor(review.author, user))
+    : undefined;
   const slugs = products.map((product) => product.slug);
-  const topTags = SELLER_TAGS
-    .map((tag) => ({ tag, count: buyerReviews.filter((review) => review.tags?.includes(tag)).length }))
+  const topTags = SELLER_TAGS.map((tag) => ({
+    tag,
+    count: buyerReviews.filter((review) => review.tags?.includes(tag)).length,
+  }))
     .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count);
 
@@ -118,7 +124,9 @@ export default function SellerPage() {
           <h1 className="product-listing-title">{seller.name}</h1>
           <div className="seller-header-meta">
             {rating !== undefined && <SellerRating rating={rating} />}
-            <a className="seller-reviews-link" href="#reviews">Reviews</a>
+            <a className="seller-reviews-link" href="#reviews">
+              Reviews
+            </a>
             {location && (
               <span>
                 <MapPin size={16} aria-hidden /> {location}
@@ -152,19 +160,40 @@ export default function SellerPage() {
         products={products}
       />
 
-      <section id="reviews" className="seller-reviews-section" aria-labelledby="seller-reviews-heading">
+      <section
+        id="reviews"
+        className="seller-reviews-section"
+        aria-labelledby="seller-reviews-heading"
+      >
         <h2 id="seller-reviews-heading">Seller reviews</h2>
         <div className="seller-reviews-summary">
-          {rating !== undefined && <span><strong>{rating}</strong> out of 5</span>}
-          <span>{buyerReviews.length} {buyerReviews.length === 1 ? 'review' : 'reviews'}</span>
+          {rating !== undefined && (
+            <span>
+              <strong>{rating}</strong> out of 5
+            </span>
+          )}
+          <span>
+            {buyerReviews.length}{' '}
+            {buyerReviews.length === 1 ? 'review' : 'reviews'}
+          </span>
         </div>
         {topTags.length > 0 && (
           <ul className="seller-reviews-tags" aria-label="Most used tags">
-            {topTags.map(({ tag, count }) => <li key={tag}>{tag} ({count})</li>)}
+            {topTags.map(({ tag, count }) => (
+              <li key={tag}>
+                {tag} ({count})
+              </li>
+            ))}
           </ul>
         )}
         <div className="seller-reviews-body">
-          <ReviewForm key={id} targetType="seller" targetId={id} existing={mine} verifySlugs={slugs} />
+          <ReviewForm
+            key={id}
+            targetType="seller"
+            targetId={id}
+            existing={mine}
+            verifySlugs={slugs}
+          />
           <ReviewList
             key={'list-' + id}
             reviews={buyerReviews}

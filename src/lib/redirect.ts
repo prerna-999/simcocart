@@ -2,7 +2,12 @@ const MAX_LENGTH = 500;
 
 export function safeNext(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length > MAX_LENGTH) return undefined;
-  if (!/^\/(?!\/)/.test(value) || /[:\\\s\x00-\x1f\x7f]/.test(value) || /%(?:2f|5c|0[ad])/i.test(value)) return undefined;
+  if (
+    !/^\/(?!\/)/.test(value) ||
+    /[:\\\s\x00-\x1f\x7f]/.test(value) ||
+    /%(?:2f|5c|0[ad])/i.test(value)
+  )
+    return undefined;
 
   // Resolve "." and ".." first, so they cannot hide a blocked path.
   const path = new URL(value, 'http://local').pathname;

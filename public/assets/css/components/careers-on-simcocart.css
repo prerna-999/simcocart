@@ -190,16 +190,20 @@
   .hero {
     padding: 60px 0 50px;
   }
+
   .hero-heading {
     font-size: 32px;
   }
+
   .hero-frame {
     height: 280px;
   }
+
   .hero-stats {
     gap: 24px;
     row-gap: 20px;
   }
+
   .card-float {
     padding: 10px 16px;
     font-size: 12px;
@@ -301,6 +305,7 @@
   .teams {
     padding: 64px 0;
   }
+
   .team-card {
     padding: 20px 12px 22px;
   }
@@ -311,17 +316,21 @@
   .teams {
     padding: 56px 0;
   }
+
   .teams-head h2 {
     font-size: 26px;
   }
+
   .team-icon {
     width: 48px;
     height: 48px;
     font-size: 17px;
   }
+
   .team-card h4 {
     font-size: 13.5px;
   }
+
   .team-button {
     padding: 7px 16px;
     font-size: 12px;
@@ -333,12 +342,14 @@
   .team-card {
     padding: 18px 10px 20px;
   }
+
   .team-icon {
     width: 44px;
     height: 44px;
     font-size: 16px;
     margin-bottom: 12px;
   }
+
   .team-count {
     margin-bottom: 12px;
   }
@@ -414,6 +425,7 @@
     opacity: 0;
     transform: scale(0.6);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -425,9 +437,11 @@
   .perks {
     padding: 64px 0;
   }
+
   .perk-top {
     padding: 18px 18px 14px;
   }
+
   .perk-bottom {
     padding: 12px 18px 16px;
   }
@@ -437,16 +451,20 @@
   .perks {
     padding: 56px 0;
   }
+
   .perks-head h2 {
     font-size: 26px;
   }
+
   .perk-icon {
     font-size: 20px;
     margin-bottom: 8px;
   }
+
   .perk-top h4 {
     font-size: 14px;
   }
+
   .perk-bottom {
     font-size: 12.5px;
   }
@@ -456,6 +474,7 @@
   .perk-top {
     padding: 16px 16px 12px;
   }
+
   .perk-bottom {
     padding: 10px 16px 14px;
   }
@@ -534,9 +553,11 @@
   .life {
     padding: 56px 0;
   }
+
   .life-head h2 {
     font-size: 26px;
   }
+
   .life-copy {
     margin-top: 16px;
   }
@@ -639,6 +660,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -648,13 +670,17 @@
   .steps {
     padding: 56px 0;
   }
+
   .steps-track::before {
     display: none;
   }
+
   .step-item {
     margin-bottom: 20px;
   }
-}.steps {
+}
+
+.steps {
   padding: 80px 0;
   background: var(--bg-2);
 }
@@ -749,6 +775,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -758,13 +785,16 @@
   .steps {
     padding: 56px 0;
   }
+
   .steps-track::before {
     display: none;
   }
+
   .step-item {
     margin-bottom: 20px;
   }
 }
+
 /* OpenPositions section */
 .roles {
   padding: 80px 0;
@@ -1009,6 +1039,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -1020,13 +1051,16 @@
   .filter-toggle-button {
     display: flex;
   }
+
   .filters-panel-head {
     display: flex;
     padding: 22px 22px 0;
   }
+
   .filters-title-desktop {
     display: none;
   }
+
   .filter-group {
     padding: 14px 22px;
   }
@@ -1056,6 +1090,7 @@
   .roles {
     padding: 56px 0;
   }
+
   .roles-head h2 {
     font-size: 26px;
   }

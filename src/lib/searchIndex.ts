@@ -28,7 +28,9 @@ function rank(label: string, query: string) {
   if (!q) return 3;
   if (text === q) return 0;
   if (text.startsWith(q)) return 1;
-  return terms(q).some(term => text.split(/[\s,&/-]+/).some(word => word.startsWith(term))) ? 2 : 3;
+  return terms(q).some((term) => text.split(/[\s,&/-]+/).some((word) => word.startsWith(term)))
+    ? 2
+    : 3;
 }
 
 /* ---------- Sellers ---------- */
@@ -43,35 +45,52 @@ export function buildSellerIndex(products: Product[]): SellerHit[] {
     if (!key) continue;
     let group = groups.get(key);
     if (!group) {
-      group = { hit: { id, name: name ?? id ?? 'Seller', productCount: 0, categories: [] }, slugs: new Set(), names: new Set() };
+      group = {
+        hit: { id, name: name ?? id ?? 'Seller', productCount: 0, categories: [] },
+        slugs: new Set(),
+        names: new Set(),
+      };
       groups.set(key, group);
     }
     const { hit } = group;
-    if (!group.slugs.has(product.slug)) { group.slugs.add(product.slug); hit.productCount += 1; }
+    if (!group.slugs.has(product.slug)) {
+      group.slugs.add(product.slug);
+      hit.productCount += 1;
+    }
     if (!clean(hit.name) || (hit.name === hit.id && name)) hit.name = name ?? hit.name;
-    if (hit.rating === undefined && Number.isFinite(product.sellerRating)) hit.rating = product.sellerRating;
+    if (hit.rating === undefined && Number.isFinite(product.sellerRating))
+      hit.rating = product.sellerRating;
     hit.city ??= clean(product.sellerCity);
     hit.area ??= clean(product.sellerArea);
     hit.pincode ??= clean(product.sellerPincode);
     const category = clean(product.category);
-    if (category && !group.names.has(category.toLowerCase())) { group.names.add(category.toLowerCase()); hit.categories.push(category); }
+    if (category && !group.names.has(category.toLowerCase())) {
+      group.names.add(category.toLowerCase());
+      hit.categories.push(category);
+    }
   }
-  return Array.from(groups.values(), group => group.hit);
+  return Array.from(groups.values(), (group) => group.hit);
 }
 
 export function filterSellers(index: SellerHit[], query: string): SellerHit[] {
   const wanted = terms(query);
   return index
-    .filter(seller => {
+    .filter((seller) => {
       const text = [seller.name, seller.city, seller.area, seller.pincode].join(' ').toLowerCase();
-      return wanted.every(term => text.includes(term));
+      return wanted.every((term) => text.includes(term));
     })
-    .map(seller => ({ seller, rank: rank(seller.name, query) }))
-    .sort((a, b) => a.rank - b.rank || b.seller.productCount - a.seller.productCount || a.seller.name.localeCompare(b.seller.name))
-    .map(item => item.seller);
+    .map((seller) => ({ seller, rank: rank(seller.name, query) }))
+    .sort(
+      (a, b) =>
+        a.rank - b.rank ||
+        b.seller.productCount - a.seller.productCount ||
+        a.seller.name.localeCompare(b.seller.name),
+    )
+    .map((item) => item.seller);
 }
 
-export const searchSellers = (query: string, products: Product[]) => filterSellers(buildSellerIndex(products), query);
+export const searchSellers = (query: string, products: Product[]) =>
+  filterSellers(buildSellerIndex(products), query);
 
 /* ---------- Categories ---------- */
 
@@ -80,21 +99,29 @@ export function buildCategoryIndex(products: Product[] = []): CategoryHit[] {
   const items: CategoryHit[] = [];
   for (const parent of defaultHeaderConfig.categories) {
     if (parent.href) items.push({ label: parent.label, href: parent.href });
-    for (const child of parent.children ?? []) if (child.href) items.push({ label: child.label, href: child.href, parentLabel: parent.label });
+    for (const child of parent.children ?? [])
+      if (child.href)
+        items.push({ label: child.label, href: child.href, parentLabel: parent.label });
   }
   for (const parent of catalog) {
     items.push({ label: parent.name, href: '/category/' + parent.slug });
-    for (const sub of parent.subcategories) items.push({ label: sub.name, href: '/category/' + parent.slug + '/' + sub.slug, parentLabel: parent.name });
+    for (const sub of parent.subcategories)
+      items.push({
+        label: sub.name,
+        href: '/category/' + parent.slug + '/' + sub.slug,
+        parentLabel: parent.name,
+      });
   }
   const hrefs = new Set<string>();
   const labels = new Set<string>();
-  const unique = items.filter(item => {
+  const unique = items.filter((item) => {
     const key = item.label.toLowerCase() + '|' + (item.parentLabel ?? '').toLowerCase();
     if (hrefs.has(item.href) || labels.has(key)) return false;
-    hrefs.add(item.href); labels.add(key);
+    hrefs.add(item.href);
+    labels.add(key);
     return true;
   });
-  const known = new Set(unique.map(item => plain(item.label)));
+  const known = new Set(unique.map((item) => plain(item.label)));
   for (const product of products) {
     const label = clean(product.category);
     if (!label || known.has(plain(label))) continue;
@@ -107,25 +134,31 @@ export function buildCategoryIndex(products: Product[] = []): CategoryHit[] {
 export function filterCategories(index: CategoryHit[], query: string): CategoryHit[] {
   const wanted = terms(query);
   return index
-    .filter(item => {
+    .filter((item) => {
       const text = (item.label + ' ' + (item.parentLabel ?? '')).toLowerCase();
-      return wanted.every(term => text.includes(term));
+      return wanted.every((term) => text.includes(term));
     })
-    .map(item => ({ item, rank: rank(item.label, query) }))
+    .map((item) => ({ item, rank: rank(item.label, query) }))
     .sort((a, b) => a.rank - b.rank || a.item.label.localeCompare(b.item.label))
-    .map(entry => entry.item);
+    .map((entry) => entry.item);
 }
 
-export const searchCategories = (query: string, products: Product[] = []) => filterCategories(buildCategoryIndex(products), query);
+export const searchCategories = (query: string, products: Product[] = []) =>
+  filterCategories(buildCategoryIndex(products), query);
 
 /* ---------- Highlighting ---------- */
 
 /** Splits text into plain parts so the UI can wrap matches in <mark>. Never returns HTML. */
 export function highlightParts(text: string, query: string): { text: string; match: boolean }[] {
-  const wanted = [...new Set(terms(query))].sort((a, b) => b.length - a.length)
-    .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const wanted = [...new Set(terms(query))]
+    .sort((a, b) => b.length - a.length)
+    .map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   if (!wanted.length) return [{ text, match: false }];
-  return text.split(new RegExp('(' + wanted.join('|') + ')', 'i'))
+  return text
+    .split(new RegExp('(' + wanted.join('|') + ')', 'i'))
     .filter(Boolean)
-    .map(part => ({ text: part, match: wanted.some(term => new RegExp('^' + term + '$', 'i').test(part)) }));
+    .map((part) => ({
+      text: part,
+      match: wanted.some((term) => new RegExp('^' + term + '$', 'i').test(part)),
+    }));
 }

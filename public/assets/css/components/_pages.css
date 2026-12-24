@@ -11,7 +11,7 @@
 
 .legal-content__updated {
   display: inline-block;
-margin-bottom: 30px !important;
+  margin-bottom: 30px !important;
   padding: 6px 16px;
   border-radius: 999px;
   background: var(--bg-2);
